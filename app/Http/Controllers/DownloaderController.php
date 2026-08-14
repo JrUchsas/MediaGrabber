@@ -11,8 +11,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\Process\Process;
-use YoutubeDl\Options;
-use YoutubeDl\YoutubeDl;
 
 class DownloaderController extends Controller
 {
@@ -25,7 +23,7 @@ class DownloaderController extends Controller
     }
 
     /**
-     * Fetch media metadata, preview, and available formats via AJAX.
+     * Fetch media metadata, preview, available formats, and subtitle tracks via AJAX.
      */
     public function info(Request $request): JsonResponse
     {
@@ -49,7 +47,7 @@ class DownloaderController extends Controller
                 '--skip-download',
                 '--no-warnings',
                 '--extractor-args',
-                'youtube:player_client=web_embedded,tv_embedded,android',
+                'youtube:player_client=web_embedded,android',
                 $url,
             ];
 
@@ -91,6 +89,30 @@ class DownloaderController extends Controller
                     : sprintf('%02d:%02d', ($duration / 60 % 60), $duration % 60);
             }
 
+            // Extract available subtitles & captions
+            $subtitles = [];
+            if (! empty($data['subtitles'])) {
+                foreach ($data['subtitles'] as $lang => $tracks) {
+                    $name = ! empty($tracks[0]['name']) ? $tracks[0]['name'] : strtoupper($lang);
+                    $subtitles[] = [
+                        'code' => $lang,
+                        'name' => $name,
+                        'auto' => false,
+                    ];
+                }
+            }
+
+            if (! empty($data['automatic_captions'])) {
+                foreach ($data['automatic_captions'] as $lang => $tracks) {
+                    $name = ! empty($tracks[0]['name']) ? $tracks[0]['name'] : strtoupper($lang);
+                    $subtitles[] = [
+                        'code' => $lang,
+                        'name' => $name.' (Auto)',
+                        'auto' => true,
+                    ];
+                }
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -100,6 +122,7 @@ class DownloaderController extends Controller
                     'duration' => $durationFormatted ?: 'Live / Unknown',
                     'platform' => $data['extractor_key'] ?? ($data['extractor'] ?? 'Social Media'),
                     'resolutions' => $resolutions,
+                    'subtitles' => $subtitles,
                 ],
             ]);
 
@@ -134,15 +157,10 @@ class DownloaderController extends Controller
     }
 
     /**
-     * Process the URL and stream the downloaded media file to the user.
+     * Dispatch media download to background worker and return downloadId instantly.
      */
-    public function download(Request $request): BinaryFileResponse|RedirectResponse
+    public function download(Request $request): JsonResponse|RedirectResponse|BinaryFileResponse
     {
-        // Increase execution time for larger downloads
-        if (function_exists('set_time_limit')) {
-            @set_time_limit(0);
-        }
-
         $validated = $request->validate([
             'url' => ['required', 'url'],
             'format' => ['required', 'in:video,audio'],
@@ -159,152 +177,70 @@ class DownloaderController extends Controller
         $customFilename = ! empty($validated['custom_filename']) ? trim($validated['custom_filename']) : null;
         $downloadId = ! empty($validated['download_id']) ? trim($validated['download_id']) : (string) Str::uuid();
 
-        // Initialize progress state in cache
+        // Clean URL
+        $url = $this->sanitizeMediaUrl($rawUrl);
+        $this->cleanOldTempFiles();
+
+        // Store parameters in cache for background Artisan command
+        Cache::put("download_params_{$downloadId}", [
+            'url' => $url,
+            'format' => $format,
+            'resolution' => $resolution,
+            'bitrate' => $bitrate,
+            'custom_filename' => $customFilename,
+        ], 300);
+
+        // Initialize progress state
         Cache::put("download_progress_{$downloadId}", [
             'stage' => 'initializing',
-            'percent' => 8,
+            'percent' => 5,
             'speed' => 'Connecting...',
-            'text' => 'Initializing stream extractor...',
-        ], 120);
+            'text' => 'Connecting to media server...',
+        ], 300);
 
-        // Ensure system PATH and Windows PyInstaller temp environment variables are populated
-        $this->ensureEnvironmentPath();
+        // Spawn detached background worker process
+        $artisanPath = base_path('artisan');
+        $isWindows = DIRECTORY_SEPARATOR === '\\';
+        $phpBinary = (defined('PHP_BINARY') && PHP_BINARY && file_exists(PHP_BINARY)) ? PHP_BINARY : 'php';
 
-        // Clean and sanitize the URL (strip playlist & mix tracking parameters)
-        $url = $this->sanitizeMediaUrl($rawUrl);
-
-        $tempPath = storage_path('app/temp/downloads/'.$downloadId);
-
-        if (! File::isDirectory($tempPath)) {
-            File::makeDirectory($tempPath, 0755, true, true);
+        if ($isWindows) {
+            $cmd = sprintf('start "" /B "%s" "%s" app:process-download %s', $phpBinary, $artisanPath, escapeshellarg($downloadId));
+            pclose(popen($cmd, 'r'));
+        } else {
+            $cmd = sprintf('"%s" "%s" app:process-download %s > /dev/null 2>&1 &', $phpBinary, $artisanPath, escapeshellarg($downloadId));
+            exec($cmd);
         }
 
-        $processLogs = [];
-        $lastKnownSpeed = null;
-        $lastKnownSize = null;
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'download_id' => $downloadId,
+                'message' => 'Download worker started successfully.',
+            ]);
+        }
 
-        try {
-            $yt = new YoutubeDl;
+        return response()->json([
+            'success' => true,
+            'download_id' => $downloadId,
+        ]);
+    }
 
-            // Progress callback for live percentage & speed tracking
-            $yt->onProgress(function ($target, $percent, $size, $speed) use ($downloadId, &$lastKnownSpeed, &$lastKnownSize): void {
-                $cleanPercent = (float) str_replace('%', '', (string) $percent);
-                $rounded = min(94, max(10, (int) round($cleanPercent)));
+    /**
+     * Stream the completed media file to the user's browser.
+     */
+    public function file(string $downloadId): BinaryFileResponse|RedirectResponse
+    {
+        $fileData = Cache::get("download_file_{$downloadId}");
+        $filePath = null;
+        $fileName = null;
 
-                if (! empty($speed) && trim($speed) !== '' && ! str_contains(strtolower($speed), 'unknown')) {
-                    $lastKnownSpeed = trim($speed);
-                }
-                if (! empty($size) && trim($size) !== '') {
-                    $lastKnownSize = trim($size);
-                }
-
-                Cache::put("download_progress_{$downloadId}", [
-                    'stage' => 'downloading',
-                    'percent' => $rounded,
-                    'size' => $lastKnownSize,
-                    'speed' => $lastKnownSpeed ?: 'Processing stream...',
-                    'text' => "Downloading media stream ({$rounded}%)...",
-                ], 120);
-            });
-
-            // Capture CLI output for debugging & transcode/merge detection + buffer regex fallback
-            $yt->debug(function (string $type, string $buffer) use (&$processLogs, $downloadId, &$lastKnownSpeed, &$lastKnownSize): void {
-                $trimmed = trim($buffer);
-                if ($trimmed !== '') {
-                    $processLogs[] = "[$type] ".$trimmed;
-
-                    if (preg_match('/\[download\]\s+(?<percent>\d+(?:\.\d+)?%)\s+of\s+(?<size>[~]?\d+(?:\.\d+)?(?:K|M|G)iB)(?:\s+at\s+(?<speed>\d+(?:\.\d+)?(?:K|M|G)iB\/s))?/i', $buffer, $pm)) {
-                        if (! empty($pm['speed'])) {
-                            $lastKnownSpeed = trim($pm['speed']);
-                        }
-                        if (! empty($pm['size'])) {
-                            $lastKnownSize = trim($pm['size']);
-                        }
-                        $cleanPercent = (float) str_replace('%', '', (string) $pm['percent']);
-                        $rounded = min(94, max(10, (int) round($cleanPercent)));
-
-                        Cache::put("download_progress_{$downloadId}", [
-                            'stage' => 'downloading',
-                            'percent' => $rounded,
-                            'size' => $lastKnownSize,
-                            'speed' => $lastKnownSpeed ?: 'Processing stream...',
-                            'text' => "Downloading media stream ({$rounded}%)...",
-                        ], 120);
-                    }
-
-                    if (str_contains($buffer, '[ffmpeg]') || str_contains($buffer, '[Merger]') || str_contains($buffer, '[ExtractAudio]')) {
-                        Cache::put("download_progress_{$downloadId}", [
-                            'stage' => 'transcoding',
-                            'percent' => 96,
-                            'speed' => $lastKnownSpeed ?: 'Processing...',
-                            'text' => 'Transcoding & assembling media...',
-                        ], 120);
-                    }
-                }
-            });
-
-            $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
-            if ($ytDlpBin) {
-                $yt->setBinPath($ytDlpBin);
-            }
-
-            $options = Options::create()
-                ->downloadPath($tempPath)
-                ->url($url)
-                ->output('%(title).100B.%(ext)s')
-                ->noPlaylist()
-                ->userAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36')
-                ->extractorArgs('youtube', 'player_client=web_embedded,tv_embedded,android');
-
-            $ffmpegDir = $this->resolveFfmpegDirectory();
-            if ($ffmpegDir) {
-                $options = $options->ffmpegLocation($ffmpegDir);
-            }
-
-            if ($format === 'audio') {
-                $audioQuality = match ($bitrate) {
-                    '256k' => '256K',
-                    '192k' => '192K',
-                    '128k' => '128K',
-                    '64k' => '64K',
-                    default => '320K', // Fixed 320 kbps CBR for best quality
-                };
-
-                $options = $options->extractAudio(true)
-                    ->audioFormat('mp3')
-                    ->audioQuality($audioQuality);
-            } else {
-                $formatSelector = match ($resolution) {
-                    '1080', 'best' => 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
-                    '720' => 'bestvideo[height<=720]+bestaudio/best[height<=720]/best',
-                    '480' => 'bestvideo[height<=480]+bestaudio/best[height<=480]/best',
-                    '360' => 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',
-                };
-
-                $options = $options->format($formatSelector)
-                    ->mergeOutputFormat('mp4');
-            }
-
-            $collection = $yt->download($options);
-            $filePath = null;
-            $fileName = null;
-
-            // Strategy 1: Check wrapper's parsed video collection
-            foreach ($collection->getVideos() as $video) {
-                if ($video->getError() !== null) {
-                    throw new \RuntimeException($video->getError());
-                }
-
-                $downloadedFile = $video->getFile();
-                if ($downloadedFile && file_exists($downloadedFile->getPathname())) {
-                    $filePath = $downloadedFile->getPathname();
-                    $fileName = $downloadedFile->getFilename();
-                    break;
-                }
-            }
-
-            // Strategy 2: Fallback scan for downloaded media file directly in temp folder
-            if (! $filePath || ! file_exists($filePath)) {
+        if ($fileData && ! empty($fileData['path']) && file_exists($fileData['path'])) {
+            $filePath = $fileData['path'];
+            $fileName = $fileData['filename'] ?? basename($filePath);
+        } else {
+            // Fallback scan in temp download folder
+            $tempPath = storage_path('app/temp/downloads/'.$downloadId);
+            if (File::isDirectory($tempPath)) {
                 $files = File::files($tempPath);
                 foreach ($files as $file) {
                     $ext = strtolower($file->getExtension());
@@ -315,31 +251,88 @@ class DownloaderController extends Controller
                     }
                 }
             }
+        }
 
-            if (! $filePath || ! file_exists($filePath)) {
-                throw new \RuntimeException('No media stream could be extracted from the provided URL.');
+        if (! $filePath || ! file_exists($filePath)) {
+            return response('Download session expired or file not found. Please try again.', 404);
+        }
+
+        return response()
+            ->download($filePath, $fileName, [
+                'Accept-Ranges' => 'bytes',
+                'Cache-Control' => 'no-cache, private',
+            ]);
+    }
+
+    /**
+     * Download the highest quality video thumbnail (Feature 4).
+     */
+    public function downloadThumbnail(Request $request): BinaryFileResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url'],
+            'custom_filename' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $this->ensureEnvironmentPath();
+        $url = $this->sanitizeMediaUrl($validated['url']);
+        $customFilename = ! empty($validated['custom_filename']) ? trim($validated['custom_filename']) : null;
+        $downloadId = (string) Str::uuid();
+        $tempPath = storage_path('app/temp/thumbnails/'.$downloadId);
+
+        if (! File::isDirectory($tempPath)) {
+            File::makeDirectory($tempPath, 0755, true, true);
+        }
+
+        try {
+            $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
+            $ffmpegDir = $this->resolveFfmpegDirectory();
+
+            $cmd = [
+                $ytDlpBin,
+                '--skip-download',
+                '--write-thumbnail',
+                '--convert-thumbnails', 'jpg',
+                '--paths', $tempPath,
+                '--output', '%(title).100B.%(ext)s',
+                '--extractor-args', 'youtube:player_client=web_embedded,android',
+                $url,
+            ];
+
+            if ($ffmpegDir) {
+                $cmd[] = '--ffmpeg-location';
+                $cmd[] = $ffmpegDir;
             }
 
-            // Custom Filename Renaming
-            if ($customFilename) {
-                $extension = pathinfo($fileName, PATHINFO_EXTENSION);
-                $sanitized = preg_replace('/[^\w\s\d\-_~,;.\[\]\(\)]/u', '', $customFilename);
-                $sanitized = trim($sanitized);
-                if ($sanitized !== '') {
-                    $fileName = $sanitized.'.'.$extension;
+            $process = new Process($cmd);
+            $process->setTimeout(30);
+            $process->run();
+
+            $files = File::files($tempPath);
+            $thumbFile = null;
+            foreach ($files as $file) {
+                $ext = strtolower($file->getExtension());
+                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
+                    $thumbFile = $file;
+                    break;
                 }
             }
 
-            // Mark completion in cache
-            Cache::put("download_progress_{$downloadId}", [
-                'stage' => 'completed',
-                'percent' => 100,
-                'speed' => $lastKnownSpeed ?: 'Complete',
-                'text' => 'Download ready! Saving file to your device...',
-            ], 60);
+            if (! $thumbFile) {
+                throw new \RuntimeException('Unable to extract thumbnail image.');
+            }
+
+            $filename = $thumbFile->getFilename();
+            if ($customFilename) {
+                $sanitized = preg_replace('/[^\w\s\d\-_~,;.\[\]\(\)]/u', '', $customFilename);
+                $sanitized = trim($sanitized);
+                if ($sanitized !== '') {
+                    $filename = $sanitized.'_thumbnail.'.$thumbFile->getExtension();
+                }
+            }
 
             return response()
-                ->download($filePath, $fileName)
+                ->download($thumbFile->getPathname(), $filename)
                 ->deleteFileAfterSend(true);
 
         } catch (\Throwable $e) {
@@ -347,25 +340,101 @@ class DownloaderController extends Controller
                 File::deleteDirectory($tempPath);
             }
 
-            Cache::put("download_progress_{$downloadId}", [
-                'stage' => 'error',
-                'percent' => 0,
-                'speed' => 'Failed',
-                'text' => 'Download failed: '.$e->getMessage(),
-            ], 60);
-
-            Log::error('Media download failed: '.$e->getMessage(), [
-                'url' => $url,
-                'raw_url' => $rawUrl,
-                'format' => $format,
-                'resolution' => $resolution,
-                'bitrate' => $bitrate,
-                'process_logs' => implode("\n", $processLogs),
-            ]);
+            Log::error('Thumbnail download failed: '.$e->getMessage(), ['url' => $url]);
 
             return back()
                 ->withInput()
-                ->withErrors(['url' => 'Download failed: '.$e->getMessage()]);
+                ->withErrors(['url' => 'Thumbnail download failed: '.$e->getMessage()]);
+        }
+    }
+
+    /**
+     * Download video subtitles or closed captions (Feature 4).
+     */
+    public function downloadSubtitles(Request $request): BinaryFileResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url'],
+            'lang' => ['required', 'string', 'max:20'],
+            'format' => ['required', 'in:srt,vtt'],
+            'custom_filename' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $this->ensureEnvironmentPath();
+        $url = $this->sanitizeMediaUrl($validated['url']);
+        $lang = $validated['lang'];
+        $subFormat = $validated['format'];
+        $customFilename = ! empty($validated['custom_filename']) ? trim($validated['custom_filename']) : null;
+        $downloadId = (string) Str::uuid();
+        $tempPath = storage_path('app/temp/subtitles/'.$downloadId);
+
+        if (! File::isDirectory($tempPath)) {
+            File::makeDirectory($tempPath, 0755, true, true);
+        }
+
+        try {
+            $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
+            $ffmpegDir = $this->resolveFfmpegDirectory();
+
+            $cmd = [
+                $ytDlpBin,
+                '--skip-download',
+                '--write-subs',
+                '--write-auto-subs',
+                '--sub-lang', $lang,
+                '--convert-subs', $subFormat,
+                '--paths', $tempPath,
+                '--output', '%(title).100B.%(ext)s',
+                '--extractor-args', 'youtube:player_client=web_embedded,android',
+                $url,
+            ];
+
+            if ($ffmpegDir) {
+                $cmd[] = '--ffmpeg-location';
+                $cmd[] = $ffmpegDir;
+            }
+
+            $process = new Process($cmd);
+            $process->setTimeout(30);
+            $process->run();
+
+            $files = File::files($tempPath);
+            $subFile = null;
+            foreach ($files as $file) {
+                $ext = strtolower($file->getExtension());
+                if ($ext === $subFormat) {
+                    $subFile = $file;
+                    break;
+                }
+            }
+
+            if (! $subFile) {
+                throw new \RuntimeException('No subtitle file was generated for language: '.$lang);
+            }
+
+            $filename = $subFile->getFilename();
+            if ($customFilename) {
+                $sanitized = preg_replace('/[^\w\s\d\-_~,;.\[\]\(\)]/u', '', $customFilename);
+                $sanitized = trim($sanitized);
+                if ($sanitized !== '') {
+                    $filename = $sanitized.'.'.$lang.'.'.$subFormat;
+                }
+            }
+
+            return response()
+                ->download($subFile->getPathname(), $filename)
+                ->deleteFileAfterSend(true);
+
+        } catch (\Throwable $e) {
+            if (File::isDirectory($tempPath)) {
+                File::deleteDirectory($tempPath);
+            }
+
+            Log::error('Subtitle download failed: '.$e->getMessage(), ['url' => $url, 'lang' => $lang]);
+
+            return back()
+                ->withInput()
+                ->withErrors(['url' => 'Subtitle download failed: '.$e->getMessage()]);
         }
     }
 
@@ -405,7 +474,10 @@ class DownloaderController extends Controller
             $_SERVER['SystemRoot'] = $systemRoot;
 
             $additionalPaths = [
+                'C:\\Program Files\\nodejs',
                 $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Links',
+                $userProfile.'\\AppData\\Local\\Programs\\Python\\Python314',
+                $userProfile.'\\AppData\\Local\\Programs\\Python\\Python314\\Scripts',
                 $this->resolveFfmpegDirectory() ?? '',
                 'C:\\Windows\\system32',
                 'C:\\Windows',
@@ -542,5 +614,32 @@ class DownloaderController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Periodically clean up temporary download folders older than 30 minutes.
+     */
+    protected function cleanOldTempFiles(): void
+    {
+        try {
+            $baseTemp = storage_path('app/temp');
+            if (! File::isDirectory($baseTemp)) {
+                return;
+            }
+
+            $directories = File::directories($baseTemp);
+            $now = time();
+
+            foreach ($directories as $subDir) {
+                foreach (File::directories($subDir) as $taskDir) {
+                    $lastModified = File::lastModified($taskDir);
+                    if ($now - $lastModified > 1800) {
+                        File::deleteDirectory($taskDir);
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Silently ignore cleanup errors
+        }
     }
 }

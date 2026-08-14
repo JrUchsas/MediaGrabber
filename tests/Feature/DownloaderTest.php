@@ -10,51 +10,57 @@ test('it renders the downloader page successfully', function () {
         ->assertSee('Media URL')
         ->assertSee('Custom Filename')
         ->assertSee('Video Resolution')
-        ->assertSee('Audio Bitrate');
+        ->assertSee('Audio Bitrate')
+        ->assertSee('Extra Media Utilities');
 });
 
 test('it validates required fields for download', function () {
-    $response = $this->post(route('downloader.process'), []);
+    $response = $this->postJson(route('downloader.process'), []);
 
-    $response->assertSessionHasErrors(['url', 'format']);
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['url', 'format']);
 });
 
 test('it validates url format', function () {
-    $response = $this->post(route('downloader.process'), [
+    $response = $this->postJson(route('downloader.process'), [
         'url' => 'not-a-valid-url',
         'format' => 'video',
     ]);
 
-    $response->assertSessionHasErrors(['url']);
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['url']);
 });
 
 test('it validates allowed media formats', function () {
-    $response = $this->post(route('downloader.process'), [
+    $response = $this->postJson(route('downloader.process'), [
         'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         'format' => 'invalid-format',
     ]);
 
-    $response->assertSessionHasErrors(['format']);
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['format']);
 });
 
 test('it validates allowed video resolutions', function () {
-    $response = $this->post(route('downloader.process'), [
+    $response = $this->postJson(route('downloader.process'), [
         'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         'format' => 'video',
         'resolution' => 'invalid-res',
     ]);
 
-    $response->assertSessionHasErrors(['resolution']);
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['resolution']);
 });
 
 test('it validates allowed audio bitrates', function () {
-    $response = $this->post(route('downloader.process'), [
+    $response = $this->postJson(route('downloader.process'), [
         'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
         'format' => 'audio',
         'bitrate' => 'invalid-bitrate',
     ]);
 
-    $response->assertSessionHasErrors(['bitrate']);
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['bitrate']);
 });
 
 test('it validates url for info endpoint', function () {
@@ -62,6 +68,17 @@ test('it validates url for info endpoint', function () {
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['url']);
+});
+
+test('it starts async download task and returns download_id', function () {
+    $response = $this->postJson(route('downloader.process'), [
+        'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'format' => 'video',
+        'resolution' => 'best',
+    ]);
+
+    $response->assertOk()
+        ->assertJsonStructure(['success', 'download_id']);
 });
 
 test('it returns progress status for a download task', function () {
@@ -83,4 +100,26 @@ test('it returns progress status for a download task', function () {
             'percent' => 50,
             'speed' => '5.2MiB/s',
         ]);
+});
+
+test('it validates url for thumbnail download', function () {
+    $response = $this->post(route('downloader.thumbnail'), []);
+
+    $response->assertSessionHasErrors(['url']);
+});
+
+test('it validates required fields for subtitle download', function () {
+    $response = $this->post(route('downloader.subtitles'), []);
+
+    $response->assertSessionHasErrors(['url', 'lang', 'format']);
+});
+
+test('it validates subtitle format values', function () {
+    $response = $this->post(route('downloader.subtitles'), [
+        'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'lang' => 'en',
+        'format' => 'invalid_sub_format',
+    ]);
+
+    $response->assertSessionHasErrors(['format']);
 });

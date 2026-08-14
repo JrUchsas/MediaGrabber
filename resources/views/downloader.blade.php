@@ -90,7 +90,7 @@
             @endif
 
             <!-- Form -->
-            <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" class="space-y-6 relative">
+            <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" target="download_iframe" autocomplete="off" class="space-y-6 relative">
                 @csrf
                 <input type="hidden" name="download_id" id="download_id" value="">
 
@@ -117,7 +117,8 @@
                                 name="url"
                                 id="url"
                                 required
-                                value="{{ old('url') }}"
+                                autocomplete="off"
+                                value="{{ $errors->any() ? old('url') : '' }}"
                                 placeholder="https://www.youtube.com/watch?v=..."
                                 class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
                             >
@@ -147,8 +148,8 @@
                     </p>
                 </div>
 
-                <!-- Interactive Media Preview Card -->
-                <div id="previewCard" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/30 p-4 transition-all animate-fade-in shadow-xl">
+                <!-- Interactive Media Preview Card (Feature 1 & Feature 4 Utilities) -->
+                <div id="previewCard" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/30 p-5 space-y-4 transition-all animate-fade-in shadow-xl">
                     <div class="flex flex-col sm:flex-row gap-4 items-start">
                         <!-- Thumbnail with Duration Overlay -->
                         <div class="relative rounded-xl overflow-hidden bg-slate-900 shrink-0 w-full sm:w-48 aspect-video border border-slate-800">
@@ -173,6 +174,88 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Feature 4: Extra Media Utilities Bar (Thumbnail & Subtitles) -->
+                    <div class="pt-3 border-t border-slate-800/80 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                                </svg>
+                                Extra Media Utilities
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- HD Thumbnail Downloader Button -->
+                            <button
+                                type="button"
+                                id="downloadThumbnailBtn"
+                                class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-left flex items-center justify-between group transition-all cursor-pointer shadow-sm"
+                            >
+                                <div class="flex items-center space-x-2.5">
+                                    <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20 group-hover:scale-105 transition-transform">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-bold text-white block">HD Thumbnail</span>
+                                        <span class="text-[11px] text-slate-400">Save full resolution image</span>
+                                    </div>
+                                </div>
+                                <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                            </button>
+
+                            <!-- Subtitles Downloader Panel -->
+                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center shrink-0 border border-violet-500/20">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+                                            </svg>
+                                        </div>
+                                        <span class="text-xs font-bold text-white">Subtitles / Captions</span>
+                                    </div>
+                                </div>
+
+                                <div id="subtitlesAvailableContainer" class="space-y-2">
+                                    <div class="flex gap-2">
+                                        <select
+                                            id="subtitlesLanguageSelect"
+                                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
+                                        >
+                                            <option value="">Select language...</option>
+                                        </select>
+                                        <select
+                                            id="subtitlesFormatSelect"
+                                            class="w-20 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer font-medium"
+                                        >
+                                            <option value="srt">.SRT</option>
+                                            <option value="vtt">.VTT</option>
+                                        </select>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        id="downloadSubtitlesBtn"
+                                        class="w-full py-1.5 px-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow"
+                                    >
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                        </svg>
+                                        <span>Download Subtitles</span>
+                                    </button>
+                                </div>
+
+                                <div id="noSubtitlesNotice" class="hidden text-[11px] text-slate-500 italic py-1">
+                                    No subtitles or closed captions found for this media.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Custom Filename Input -->
@@ -190,7 +273,8 @@
                             type="text"
                             name="custom_filename"
                             id="custom_filename"
-                            value="{{ old('custom_filename') }}"
+                            autocomplete="off"
+                            value="{{ $errors->any() ? old('custom_filename') : '' }}"
                             placeholder="e.g. My Favorite Track, Highlight Reel..."
                             class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
                         >
@@ -324,6 +408,23 @@
                     <span id="btnText">Start Download</span>
                 </button>
             </form>
+
+            <!-- Hidden Utility Forms for direct POST downloads -->
+            <iframe name="download_iframe" id="download_iframe" class="hidden" style="display:none; width:0; height:0;"></iframe>
+
+            <form id="thumbnailDownloadForm" action="{{ route('downloader.thumbnail') }}" method="POST" target="download_iframe" class="hidden">
+                @csrf
+                <input type="hidden" name="url" id="thumbUrlInput" value="">
+                <input type="hidden" name="custom_filename" id="thumbFilenameInput" value="">
+            </form>
+
+            <form id="subtitlesDownloadForm" action="{{ route('downloader.subtitles') }}" method="POST" target="download_iframe" class="hidden">
+                @csrf
+                <input type="hidden" name="url" id="subUrlInput" value="">
+                <input type="hidden" name="lang" id="subLangInput" value="">
+                <input type="hidden" name="format" id="subFormatInput" value="">
+                <input type="hidden" name="custom_filename" id="subFilenameInput" value="">
+            </form>
         </div>
     </main>
 
@@ -340,6 +441,7 @@
         const btnIcon = document.getElementById('btnIcon');
         const btnSpinner = document.getElementById('btnSpinner');
         const downloadIdInput = document.getElementById('download_id');
+        const customFilenameInput = document.getElementById('custom_filename');
 
         const urlInput = document.getElementById('url');
         const urlWarningMsg = document.getElementById('urlWarningMsg');
@@ -356,6 +458,24 @@
         const previewUploader = document.getElementById('previewUploader');
         const previewTitle = document.getElementById('previewTitle');
         const previewResolutions = document.getElementById('previewResolutions');
+
+        // Extra Media Utilities Elements (Feature 4)
+        const downloadThumbnailBtn = document.getElementById('downloadThumbnailBtn');
+        const subtitlesLanguageSelect = document.getElementById('subtitlesLanguageSelect');
+        const subtitlesFormatSelect = document.getElementById('subtitlesFormatSelect');
+        const downloadSubtitlesBtn = document.getElementById('downloadSubtitlesBtn');
+        const subtitlesAvailableContainer = document.getElementById('subtitlesAvailableContainer');
+        const noSubtitlesNotice = document.getElementById('noSubtitlesNotice');
+
+        const thumbnailDownloadForm = document.getElementById('thumbnailDownloadForm');
+        const thumbUrlInput = document.getElementById('thumbUrlInput');
+        const thumbFilenameInput = document.getElementById('thumbFilenameInput');
+
+        const subtitlesDownloadForm = document.getElementById('subtitlesDownloadForm');
+        const subUrlInput = document.getElementById('subUrlInput');
+        const subLangInput = document.getElementById('subLangInput');
+        const subFormatInput = document.getElementById('subFormatInput');
+        const subFilenameInput = document.getElementById('subFilenameInput');
 
         const formatRadios = document.querySelectorAll('.format-radio');
         const videoSection = document.getElementById('videoResolutionSection');
@@ -445,6 +565,29 @@
                         previewResolutions.innerHTML = '<span class="text-xs text-slate-500">Auto stream quality</span>';
                     }
 
+                    // Populate Subtitles (Feature 4)
+                    subtitlesLanguageSelect.innerHTML = '<option value="">Select language...</option>';
+                    if (data.subtitles && data.subtitles.length > 0) {
+                        subtitlesAvailableContainer.classList.remove('hidden');
+                        noSubtitlesNotice.classList.add('hidden');
+
+                        data.subtitles.forEach(track => {
+                            const opt = document.createElement('option');
+                            opt.value = track.code;
+                            opt.textContent = track.name;
+                            subtitlesLanguageSelect.appendChild(opt);
+                        });
+
+                        // Select English or first available if present
+                        const preferred = data.subtitles.find(s => s.code.startsWith('en')) || data.subtitles[0];
+                        if (preferred) {
+                            subtitlesLanguageSelect.value = preferred.code;
+                        }
+                    } else {
+                        subtitlesAvailableContainer.classList.add('hidden');
+                        noSubtitlesNotice.classList.remove('hidden');
+                    }
+
                     // Show Preview Card
                     previewCard.classList.remove('hidden');
 
@@ -464,12 +607,7 @@
 
         fetchInfoBtn.addEventListener('click', fetchMediaInfo);
 
-        // Auto fetch preview on paste
-        urlInput.addEventListener('paste', () => {
-            setTimeout(fetchMediaInfo, 100);
-        });
-
-        // If user types, clear warning message
+        // If user types or pastes, clear warning message
         urlInput.addEventListener('input', () => {
             urlWarningMsg.classList.add('hidden');
             urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
@@ -492,20 +630,75 @@
             liveProgressContainer.classList.add('hidden');
         });
 
+        // HD Thumbnail One-Click Download (Feature 4)
+        downloadThumbnailBtn.addEventListener('click', () => {
+            const url = urlInput.value.trim();
+            if (!url) return;
+
+            thumbUrlInput.value = url;
+            thumbFilenameInput.value = customFilenameInput.value.trim();
+            thumbnailDownloadForm.submit();
+        });
+
+        // Subtitles Download (Feature 4)
+        downloadSubtitlesBtn.addEventListener('click', () => {
+            const url = urlInput.value.trim();
+            const lang = subtitlesLanguageSelect.value;
+            const format = subtitlesFormatSelect.value;
+
+            if (!url || !lang) {
+                alert('Please select a subtitle language track first.');
+                return;
+            }
+
+            subUrlInput.value = url;
+            subLangInput.value = lang;
+            subFormatInput.value = format;
+            subFilenameInput.value = customFilenameInput.value.trim();
+            subtitlesDownloadForm.submit();
+        });
+
         // Real-Time Progress Tracker (Feature 2)
+        let isPolling = false;
+        let currentMaxPercent = 5;
+
+        function stopProgressTracking() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+            isPolling = false;
+            currentMaxPercent = 5;
+        }
+
         function startProgressTracking(downloadId) {
+            stopProgressTracking();
+            currentMaxPercent = 5;
+            let pollCount = 0;
+
             liveProgressContainer.classList.remove('hidden');
-            liveProgressBar.style.width = '10%';
-            liveProgressPercent.textContent = '10%';
-            liveProgressStatus.textContent = 'Initializing stream extractor...';
+            liveProgressBar.style.width = '5%';
+            liveProgressPercent.textContent = '5%';
+            liveProgressStatus.textContent = 'Connecting to media server...';
             liveProgressSpeed.textContent = 'Speed: Calculating...';
 
             progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500';
             progressPulseDot.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75';
 
-            if (progressInterval) clearInterval(progressInterval);
-
             progressInterval = setInterval(async () => {
+                if (!progressInterval || isPolling) return;
+                isPolling = true;
+                pollCount++;
+
+                if (pollCount > 90) {
+                    stopProgressTracking();
+                    liveProgressStatus.textContent = 'Download timed out. Please try again.';
+                    progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
+                    progressPulseDot.className = 'hidden';
+                    resetSubmitBtn();
+                    return;
+                }
+
                 try {
                     const res = await fetch(`/progress/${downloadId}`, {
                         headers: { 'Accept': 'application/json' }
@@ -513,16 +706,22 @@
                     const data = await res.json();
 
                     if (data && data.success) {
-                        const percent = data.percent || 0;
-                        liveProgressBar.style.width = `${Math.max(5, percent)}%`;
-                        liveProgressPercent.textContent = `${percent}%`;
+                        if (!progressInterval) return;
+
+                        const rawPercent = data.percent || 0;
+                        currentMaxPercent = Math.max(currentMaxPercent, rawPercent);
+
+                        liveProgressBar.style.width = `${currentMaxPercent}%`;
+                        liveProgressPercent.textContent = `${currentMaxPercent}%`;
                         liveProgressStatus.textContent = data.text || 'Processing download...';
                         
                         if (data.speed) {
                             liveProgressSpeed.textContent = `Speed: ${data.speed}`;
                         }
 
-                        if (data.stage === 'completed' || percent >= 100) {
+                        if (data.stage === 'completed' || currentMaxPercent >= 100) {
+                            stopProgressTracking();
+
                             liveProgressBar.style.width = '100%';
                             liveProgressPercent.textContent = '100%';
                             liveProgressStatus.textContent = 'Complete! Saving file to your device...';
@@ -531,60 +730,112 @@
                             }
                             progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
                             progressPulseDot.className = 'hidden';
-                            stopProgressTracking();
+
+                            // Trigger direct file download
+                            if (data.file_url) {
+                                const dlLink = document.createElement('a');
+                                dlLink.href = data.file_url;
+                                dlLink.style.display = 'none';
+                                document.body.appendChild(dlLink);
+                                dlLink.click();
+                                setTimeout(() => dlLink.remove(), 2000);
+                            }
 
                             setTimeout(() => {
-                                submitBtn.disabled = false;
-                                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
-                                btnIcon.classList.remove('hidden');
-                                btnSpinner.classList.add('hidden');
-                                btnText.textContent = 'Start Download';
+                                resetSubmitBtn();
                             }, 3000);
                         } else if (data.stage === 'error') {
-                            liveProgressStatus.textContent = 'Download error occurred.';
+                            stopProgressTracking();
+                            liveProgressStatus.textContent = data.text || 'Download error occurred.';
                             progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
                             progressPulseDot.className = 'hidden';
-                            stopProgressTracking();
                             resetSubmitBtn();
                         }
                     }
                 } catch (e) {
                     console.error('Progress poll error:', e);
+                } finally {
+                    isPolling = false;
                 }
-            }, 400);
-        }
-
-        function stopProgressTracking() {
-            if (progressInterval) {
-                clearInterval(progressInterval);
-                progressInterval = null;
-            }
+            }, 1000);
         }
 
         function resetSubmitBtn() {
             submitBtn.disabled = false;
-            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed', 'pointer-events-none');
             btnIcon.classList.remove('hidden');
             btnSpinner.classList.add('hidden');
             btnText.textContent = 'Start Download';
         }
 
-        form.addEventListener('submit', () => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const url = urlInput.value.trim();
+            if (!url) {
+                urlWarningMsg.classList.remove('hidden');
+                urlInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
+                urlInput.focus();
+                return;
+            }
+
             const downloadId = 'dl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
             downloadIdInput.value = downloadId;
 
-            submitBtn.disabled = true;
-            submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            submitBtn.classList.add('opacity-75', 'cursor-not-allowed', 'pointer-events-none');
             btnIcon.classList.add('hidden');
             btnSpinner.classList.remove('hidden');
             btnText.textContent = 'Processing & Downloading...';
 
+            const selectedFormat = document.querySelector('.format-radio:checked')?.value || 'video';
+            const resolution = document.getElementById('resolution').value;
+            const bitrate = document.getElementById('bitrate').value;
+            const customFilename = customFilenameInput.value.trim();
+
             startProgressTracking(downloadId);
 
-            // Safety fallback timeout
-            setTimeout(() => {
+            try {
+                const response = await fetch("{{ route('downloader.process') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    },
+                    body: JSON.stringify({
+                        url: url,
+                        format: selectedFormat,
+                        resolution: resolution,
+                        bitrate: bitrate,
+                        custom_filename: customFilename,
+                        download_id: downloadId
+                    })
+                });
+
+                const result = await response.json();
+                if (!result.success) {
+                    alert(result.message || 'Unable to start download.');
+                    stopProgressTracking();
+                    resetSubmitBtn();
+                }
+            } catch (err) {
+                console.error('Failed to start download:', err);
+            }
+        });
+
+        // Ensure form inputs and previews reset cleanly on browser refresh
+        window.addEventListener('pageshow', (event) => {
+            @if (!$errors->any())
+                form.reset();
+                if (urlInput) urlInput.value = '';
+                if (customFilenameInput) customFilenameInput.value = '';
+                previewCard.classList.add('hidden');
+                clearLinkBtn.classList.add('hidden');
+                fetchInfoBtn.classList.remove('hidden');
+                liveProgressContainer.classList.add('hidden');
+                stopProgressTracking();
                 resetSubmitBtn();
-            }, 90000);
+            @endif
         });
     </script>
 </body>
