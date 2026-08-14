@@ -156,22 +156,13 @@
                                 00:00
                             </span>
                         </div>
-                        <!-- Metadata Info & Size Estimation -->
+                        <!-- Metadata Info -->
                         <div class="flex-1 min-w-0 space-y-2">
-                            <div class="flex items-center justify-between flex-wrap gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span id="previewPlatform" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                        Platform
-                                    </span>
-                                    <span id="previewUploader" class="text-xs text-slate-400 truncate"></span>
-                                </div>
-                                <!-- Estimated Download Size Badge -->
-                                <div id="previewEstSizeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-bold shadow-sm">
-                                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                                    </svg>
-                                    <span id="previewEstSizeText">Est. Size: Auto</span>
-                                </div>
+                            <div class="flex items-center gap-2">
+                                <span id="previewPlatform" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                    Platform
+                                </span>
+                                <span id="previewUploader" class="text-xs text-slate-400 truncate"></span>
                             </div>
                             <h3 id="previewTitle" class="text-sm font-bold text-white leading-snug line-clamp-2"></h3>
                             <!-- Available Resolutions Badges -->
@@ -234,7 +225,7 @@
                 <!-- Video Resolution Dropdown -->
                 <div id="videoResolutionSection" class="{{ old('format', 'video') === 'video' ? '' : 'hidden' }}">
                     <label for="resolution" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Video Resolution &amp; Estimated Size
+                        Video Resolution
                     </label>
                     <div class="relative">
                         <select
@@ -242,11 +233,11 @@
                             id="resolution"
                             class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
                         >
-                            <option value="best" data-size="" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
-                            <option value="1080" data-size="" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
-                            <option value="720" data-size="" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
-                            <option value="480" data-size="" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
-                            <option value="360" data-size="" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
+                            <option value="best" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
+                            <option value="1080" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
+                            <option value="720" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
+                            <option value="480" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
+                            <option value="360" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -259,7 +250,7 @@
                 <!-- Audio Bitrate Dropdown -->
                 <div id="audioBitrateSection" class="{{ old('format') === 'audio' ? '' : 'hidden' }}">
                     <label for="bitrate" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Audio Bitrate &amp; Estimated Size
+                        Audio Bitrate
                     </label>
                     <div class="relative">
                         <select
@@ -267,12 +258,12 @@
                             id="bitrate"
                             class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
                         >
-                            <option value="best" data-size="" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Quality (320 kbps CBR - Recommended)</option>
-                            <option value="320k" data-size="" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
-                            <option value="256k" data-size="" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
-                            <option value="192k" data-size="" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
-                            <option value="128k" data-size="" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
-                            <option value="64k" data-size="" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
+                            <option value="best" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
+                            <option value="320k" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
+                            <option value="256k" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
+                            <option value="192k" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
+                            <option value="128k" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
+                            <option value="64k" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -330,45 +321,10 @@
         const previewUploader = document.getElementById('previewUploader');
         const previewTitle = document.getElementById('previewTitle');
         const previewResolutions = document.getElementById('previewResolutions');
-        const previewEstSizeText = document.getElementById('previewEstSizeText');
 
         const formatRadios = document.querySelectorAll('.format-radio');
         const videoSection = document.getElementById('videoResolutionSection');
         const audioSection = document.getElementById('audioBitrateSection');
-        const resolutionSelect = document.getElementById('resolution');
-        const bitrateSelect = document.getElementById('bitrate');
-
-        let currentMetadata = null;
-
-        function updateEstimatedSizeBadge() {
-            if (!currentMetadata) {
-                previewEstSizeText.textContent = 'Est. Size: Auto';
-                return;
-            }
-
-            const selectedFormat = document.querySelector('.format-radio:checked')?.value;
-            if (selectedFormat === 'audio') {
-                const selectedBitrate = bitrateSelect.value;
-                const optKey = selectedBitrate === 'best' ? '320k' : selectedBitrate;
-                const sizeInfo = currentMetadata.audio_sizes ? currentMetadata.audio_sizes[optKey] : null;
-                const sizeStr = sizeInfo?.size_formatted || '~10 MB';
-                previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
-            } else {
-                const selectedRes = resolutionSelect.value;
-                if (selectedRes === 'best') {
-                    const topRes = currentMetadata.resolutions?.[0];
-                    const sizeStr = (typeof topRes === 'object' ? topRes?.size_formatted : null) || '~45 MB';
-                    previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
-                } else {
-                    const matchedRes = currentMetadata.resolutions?.find(r => {
-                        const h = typeof r === 'object' && r !== null ? r.height : r;
-                        return String(h) === String(selectedRes);
-                    });
-                    const sizeStr = (typeof matchedRes === 'object' ? matchedRes?.size_formatted : null) || '~25 MB';
-                    previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
-                }
-            }
-        }
 
         function toggleQualitySections() {
             const selectedFormat = document.querySelector('.format-radio:checked')?.value;
@@ -379,15 +335,11 @@
                 videoSection.classList.remove('hidden');
                 audioSection.classList.add('hidden');
             }
-            updateEstimatedSizeBadge();
         }
 
         formatRadios.forEach(radio => {
             radio.addEventListener('change', toggleQualitySections);
         });
-
-        resolutionSelect.addEventListener('change', updateEstimatedSizeBadge);
-        bitrateSelect.addEventListener('change', updateEstimatedSizeBadge);
 
         // Initialize quality section
         toggleQualitySections();
@@ -402,7 +354,7 @@
                 return;
             }
 
-            // Clear any warning
+            // Clear warning
             urlWarningMsg.classList.add('hidden');
             urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
 
@@ -425,7 +377,6 @@
                 const result = await response.json();
 
                 if (result.success && result.data) {
-                    currentMetadata = result.data;
                     const data = result.data;
 
                     previewThumbnail.src = data.thumbnail || '';
@@ -434,56 +385,19 @@
                     previewUploader.textContent = data.uploader || '';
                     previewTitle.textContent = data.title || '';
 
-                    // Populate resolution badges & sizes in dropdown
+                    // Populate resolution badges
                     previewResolutions.innerHTML = '';
                     if (data.resolutions && data.resolutions.length > 0) {
-                        data.resolutions.forEach(item => {
-                            const height = typeof item === 'object' && item !== null ? item.height : item;
-                            const sizeFormatted = typeof item === 'object' && item !== null ? item.size_formatted : null;
-
+                        data.resolutions.forEach(res => {
+                            const height = typeof res === 'object' && res !== null ? res.height : res;
                             const badge = document.createElement('span');
                             badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20';
-                            badge.textContent = sizeFormatted ? `${height}p (~${sizeFormatted})` : `${height}p`;
+                            badge.textContent = `${height}p`;
                             previewResolutions.appendChild(badge);
-
-                            // Update resolution dropdown option text with exact size
-                            const opt = resolutionSelect.querySelector(`option[value="${height}"]`);
-                            if (opt) {
-                                const label = height === 1080 ? 'Full HD - 1920x1080' : (height === 720 ? 'HD - 1280x720' : (height === 480 ? 'Standard - 854x480' : 'Low Quality - 640x360'));
-                                opt.textContent = sizeFormatted ? `${height}p (${label} - ~${sizeFormatted})` : `${height}p (${label})`;
-                            }
                         });
-
-                        const topItem = data.resolutions[0];
-                        const topHeight = typeof topItem === 'object' ? topItem.height : topItem;
-                        const topSize = typeof topItem === 'object' ? topItem.size_formatted : null;
-                        const bestOpt = resolutionSelect.querySelector('option[value="best"]');
-                        if (bestOpt) {
-                            bestOpt.textContent = topSize ? `Best Quality (${topHeight}p - ~${topSize})` : `Best Available Quality (${topHeight}p)`;
-                        }
                     } else {
                         previewResolutions.innerHTML = '<span class="text-xs text-slate-500">Auto stream quality</span>';
                     }
-
-                    // Populate audio sizes in dropdown
-                    if (data.audio_sizes) {
-                        Object.entries(data.audio_sizes).forEach(([key, info]) => {
-                            const opt = bitrateSelect.querySelector(`option[value="${key}"]`);
-                            if (opt && info.size_formatted) {
-                                if (key === '320k') opt.textContent = `320 kbps (Extreme - ~${info.size_formatted})`;
-                                if (key === '256k') opt.textContent = `256 kbps (Very High - ~${info.size_formatted})`;
-                                if (key === '192k') opt.textContent = `192 kbps (High - ~${info.size_formatted})`;
-                                if (key === '128k') opt.textContent = `128 kbps (Standard - ~${info.size_formatted})`;
-                                if (key === '64k') opt.textContent = `64 kbps (Compact - ~${info.size_formatted})`;
-                            }
-                        });
-                        const bestAudioOpt = bitrateSelect.querySelector('option[value="best"]');
-                        if (bestAudioOpt && data.audio_sizes['320k']?.size_formatted) {
-                            bestAudioOpt.textContent = `Best Quality (320 kbps - ~${data.audio_sizes['320k'].size_formatted})`;
-                        }
-                    }
-
-                    updateEstimatedSizeBadge();
 
                     // Show Preview Card
                     previewCard.classList.remove('hidden');
@@ -526,7 +440,6 @@
             urlWarningMsg.classList.add('hidden');
             urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
             previewCard.classList.add('hidden');
-            currentMetadata = null;
             clearLinkBtn.classList.add('hidden');
             fetchInfoBtn.classList.remove('hidden');
         });

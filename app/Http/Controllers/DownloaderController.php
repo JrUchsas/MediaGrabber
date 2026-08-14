@@ -24,7 +24,7 @@ class DownloaderController extends Controller
     }
 
     /**
-     * Fetch media metadata, preview, available formats, and size estimates via AJAX.
+     * Fetch media metadata, preview, and available formats via AJAX.
      */
     public function info(Request $request): JsonResponse
     {
@@ -64,78 +64,25 @@ class DownloaderController extends Controller
                 throw new \RuntimeException('Could not parse metadata from the provided URL.');
             }
 
-            $duration = (float) ($data['duration'] ?? 0);
-
-            // Estimate best standalone audio size (in bytes)
-            $bestAudioBytes = 0;
-            if (! empty($data['formats'])) {
-                foreach ($data['formats'] as $f) {
-                    if (! empty($f['acodec']) && $f['acodec'] !== 'none' && (empty($f['vcodec']) || $f['vcodec'] === 'none')) {
-                        $audioSize = $f['filesize'] ?? ($f['filesize_approx'] ?? 0);
-                        if (! $audioSize && ! empty($f['tbr']) && $duration > 0) {
-                            $audioSize = ($f['tbr'] * 1000 / 8) * $duration;
-                        }
-                        if ($audioSize > $bestAudioBytes) {
-                            $bestAudioBytes = $audioSize;
-                        }
-                    }
-                }
-            }
-
-            // Calculate video resolution estimates
-            $resolutionMap = [];
+            $resolutions = [];
             if (! empty($data['formats'])) {
                 foreach ($data['formats'] as $f) {
                     if (! empty($f['height']) && is_numeric($f['height'])) {
                         $height = (int) $f['height'];
                         if (in_array($height, [1080, 720, 480, 360])) {
-                            $size = $f['filesize'] ?? ($f['filesize_approx'] ?? 0);
-                            if (! $size && ! empty($f['tbr']) && $duration > 0) {
-                                $size = ($f['tbr'] * 1000 / 8) * $duration;
-                            }
-
-                            // If video stream has no audio, add audio stream size
-                            if (! empty($f['acodec']) && $f['acodec'] === 'none') {
-                                $size += $bestAudioBytes;
-                            }
-
-                            if (! isset($resolutionMap[$height]) || $size > $resolutionMap[$height]['bytes']) {
-                                $resolutionMap[$height] = [
-                                    'height' => $height,
-                                    'bytes' => (int) $size,
-                                    'size_formatted' => $size > 0 ? $this->formatBytes($size) : null,
-                                ];
-                            }
+                            $resolutions[] = $height;
                         }
                     }
                 }
             }
 
-            krsort($resolutionMap);
-            $resolutions = array_values($resolutionMap);
-
-            // Audio Bitrate Size Estimates (based on duration)
-            $audioSizes = [];
-            $bitrates = [
-                '320k' => 320,
-                '256k' => 256,
-                '192k' => 192,
-                '128k' => 128,
-                '64k' => 64,
-            ];
-
-            foreach ($bitrates as $key => $kbps) {
-                $estBytes = $duration > 0 ? ($kbps * 1000 / 8) * $duration : 0;
-                $audioSizes[$key] = [
-                    'bitrate' => $key,
-                    'bytes' => (int) $estBytes,
-                    'size_formatted' => $estBytes > 0 ? $this->formatBytes($estBytes) : null,
-                ];
-            }
+            $resolutions = array_values(array_unique($resolutions));
+            rsort($resolutions);
 
             // Formatted duration
             $durationFormatted = $data['duration_string'] ?? null;
-            if (! $durationFormatted && $duration > 0) {
+            if (! $durationFormatted && ! empty($data['duration'])) {
+                $duration = (int) $data['duration'];
                 $durationFormatted = $duration >= 3600
                     ? sprintf('%02d:%02d:%02d', ($duration / 3600), ($duration / 60 % 60), $duration % 60)
                     : sprintf('%02d:%02d', ($duration / 60 % 60), $duration % 60);
@@ -148,10 +95,8 @@ class DownloaderController extends Controller
                     'uploader' => $data['uploader'] ?? ($data['channel'] ?? 'Unknown Artist/Creator'),
                     'thumbnail' => $data['thumbnail'] ?? null,
                     'duration' => $durationFormatted ?: 'Live / Unknown',
-                    'duration_seconds' => (int) $duration,
                     'platform' => $data['extractor_key'] ?? ($data['extractor'] ?? 'Social Media'),
                     'resolutions' => $resolutions,
-                    'audio_sizes' => $audioSizes,
                 ],
             ]);
 
@@ -163,20 +108,6 @@ class DownloaderController extends Controller
                 'message' => 'Unable to preview media: '.$e->getMessage(),
             ], 422);
         }
-    }
-
-    /**
-     * Helper to format bytes into readable human format.
-     */
-    protected function formatBytes(float|int $bytes, int $precision = 1): string
-    {
-        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
-        $bytes = max($bytes, 0);
-        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
-        $pow = min((int) $pow, count($units) - 1);
-        $bytes /= pow(1024, $pow);
-
-        return round($bytes, $precision).' '.$units[$pow];
     }
 
     /**
