@@ -92,6 +92,7 @@
             <!-- Form -->
             <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" class="space-y-6 relative">
                 @csrf
+                <input type="hidden" name="download_id" id="download_id" value="">
 
                 <!-- URL Input Field & Fetch Button Container -->
                 <div>
@@ -273,6 +274,39 @@
                     </div>
                 </div>
 
+                <!-- Live Real-Time Download Progress Card (Feature 2) -->
+                <div id="liveProgressContainer" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/40 p-5 space-y-3 shadow-2xl transition-all animate-fade-in">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="relative flex h-2.5 w-2.5">
+                                <span id="progressPulseDot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                                <span id="progressDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
+                            </span>
+                            <span id="liveProgressStatus" class="text-xs font-bold uppercase tracking-wider text-slate-200">
+                                Connecting to stream...
+                            </span>
+                        </div>
+                        <span id="liveProgressPercent" class="text-sm font-extrabold text-indigo-400">
+                            0%
+                        </span>
+                    </div>
+
+                    <!-- Progress Bar Track -->
+                    <div class="w-full bg-slate-900 rounded-full h-3.5 p-0.5 overflow-hidden border border-slate-800 shadow-inner">
+                        <div id="liveProgressBar" class="bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-500 h-full rounded-full transition-all duration-300 ease-out shadow-lg" style="width: 5%"></div>
+                    </div>
+
+                    <!-- Live Stats Details (Speed) -->
+                    <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+                        <div class="flex items-center space-x-1.5">
+                            <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <span id="liveProgressSpeed">Speed: Calculating...</span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Submit Button -->
                 <button
                     type="submit"
@@ -305,6 +339,7 @@
         const btnText = document.getElementById('btnText');
         const btnIcon = document.getElementById('btnIcon');
         const btnSpinner = document.getElementById('btnSpinner');
+        const downloadIdInput = document.getElementById('download_id');
 
         const urlInput = document.getElementById('url');
         const urlWarningMsg = document.getElementById('urlWarningMsg');
@@ -325,6 +360,17 @@
         const formatRadios = document.querySelectorAll('.format-radio');
         const videoSection = document.getElementById('videoResolutionSection');
         const audioSection = document.getElementById('audioBitrateSection');
+
+        // Progress elements
+        const liveProgressContainer = document.getElementById('liveProgressContainer');
+        const liveProgressStatus = document.getElementById('liveProgressStatus');
+        const liveProgressPercent = document.getElementById('liveProgressPercent');
+        const liveProgressBar = document.getElementById('liveProgressBar');
+        const liveProgressSpeed = document.getElementById('liveProgressSpeed');
+        const progressDot = document.getElementById('progressDot');
+        const progressPulseDot = document.getElementById('progressPulseDot');
+
+        let progressInterval = null;
 
         function toggleQualitySections() {
             const selectedFormat = document.querySelector('.format-radio:checked')?.value;
@@ -442,22 +488,103 @@
             previewCard.classList.add('hidden');
             clearLinkBtn.classList.add('hidden');
             fetchInfoBtn.classList.remove('hidden');
+            stopProgressTracking();
+            liveProgressContainer.classList.add('hidden');
         });
 
+        // Real-Time Progress Tracker (Feature 2)
+        function startProgressTracking(downloadId) {
+            liveProgressContainer.classList.remove('hidden');
+            liveProgressBar.style.width = '10%';
+            liveProgressPercent.textContent = '10%';
+            liveProgressStatus.textContent = 'Initializing stream extractor...';
+            liveProgressSpeed.textContent = 'Speed: Calculating...';
+
+            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500';
+            progressPulseDot.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75';
+
+            if (progressInterval) clearInterval(progressInterval);
+
+            progressInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`/progress/${downloadId}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await res.json();
+
+                    if (data && data.success) {
+                        const percent = data.percent || 0;
+                        liveProgressBar.style.width = `${Math.max(5, percent)}%`;
+                        liveProgressPercent.textContent = `${percent}%`;
+                        liveProgressStatus.textContent = data.text || 'Processing download...';
+                        
+                        if (data.speed) {
+                            liveProgressSpeed.textContent = `Speed: ${data.speed}`;
+                        }
+
+                        if (data.stage === 'completed' || percent >= 100) {
+                            liveProgressBar.style.width = '100%';
+                            liveProgressPercent.textContent = '100%';
+                            liveProgressStatus.textContent = 'Complete! Saving file to your device...';
+                            if (data.speed && !data.speed.includes('Completed')) {
+                                liveProgressSpeed.textContent = `Speed: ${data.speed}`;
+                            }
+                            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+                            progressPulseDot.className = 'hidden';
+                            stopProgressTracking();
+
+                            setTimeout(() => {
+                                submitBtn.disabled = false;
+                                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                                btnIcon.classList.remove('hidden');
+                                btnSpinner.classList.add('hidden');
+                                btnText.textContent = 'Start Download';
+                            }, 3000);
+                        } else if (data.stage === 'error') {
+                            liveProgressStatus.textContent = 'Download error occurred.';
+                            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
+                            progressPulseDot.className = 'hidden';
+                            stopProgressTracking();
+                            resetSubmitBtn();
+                        }
+                    }
+                } catch (e) {
+                    console.error('Progress poll error:', e);
+                }
+            }, 400);
+        }
+
+        function stopProgressTracking() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+
+        function resetSubmitBtn() {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            btnIcon.classList.remove('hidden');
+            btnSpinner.classList.add('hidden');
+            btnText.textContent = 'Start Download';
+        }
+
         form.addEventListener('submit', () => {
+            const downloadId = 'dl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+            downloadIdInput.value = downloadId;
+
             submitBtn.disabled = true;
             submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
             btnIcon.classList.add('hidden');
             btnSpinner.classList.remove('hidden');
             btnText.textContent = 'Processing & Downloading...';
 
+            startProgressTracking(downloadId);
+
+            // Safety fallback timeout
             setTimeout(() => {
-                submitBtn.disabled = false;
-                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
-                btnIcon.classList.remove('hidden');
-                btnSpinner.classList.add('hidden');
-                btnText.textContent = 'Start Download';
-            }, 12000);
+                resetSubmitBtn();
+            }, 90000);
         });
     </script>
 </body>

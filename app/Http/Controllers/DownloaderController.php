@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -47,6 +48,8 @@ class DownloaderController extends Controller
                 '--no-playlist',
                 '--skip-download',
                 '--no-warnings',
+                '--extractor-args',
+                'youtube:player_client=web_embedded,tv_embedded,android',
                 $url,
             ];
 
@@ -111,6 +114,26 @@ class DownloaderController extends Controller
     }
 
     /**
+     * Check real-time progress for a running download task (Feature 2).
+     */
+    public function progress(string $downloadId): JsonResponse
+    {
+        $data = Cache::get("download_progress_{$downloadId}");
+
+        if (! $data) {
+            return response()->json([
+                'success' => true,
+                'stage' => 'initializing',
+                'percent' => 5,
+                'speed' => 'Connecting...',
+                'text' => 'Connecting to media server...',
+            ]);
+        }
+
+        return response()->json(array_merge(['success' => true], $data));
+    }
+
+    /**
      * Process the URL and stream the downloaded media file to the user.
      */
     public function download(Request $request): BinaryFileResponse|RedirectResponse
@@ -126,6 +149,7 @@ class DownloaderController extends Controller
             'resolution' => ['nullable', 'string', 'in:best,1080,720,480,360'],
             'bitrate' => ['nullable', 'string', 'in:best,320k,256k,192k,128k,64k'],
             'custom_filename' => ['nullable', 'string', 'max:255'],
+            'download_id' => ['nullable', 'string', 'max:100'],
         ]);
 
         $rawUrl = $validated['url'];
@@ -133,6 +157,15 @@ class DownloaderController extends Controller
         $resolution = $validated['resolution'] ?? 'best';
         $bitrate = $validated['bitrate'] ?? 'best';
         $customFilename = ! empty($validated['custom_filename']) ? trim($validated['custom_filename']) : null;
+        $downloadId = ! empty($validated['download_id']) ? trim($validated['download_id']) : (string) Str::uuid();
+
+        // Initialize progress state in cache
+        Cache::put("download_progress_{$downloadId}", [
+            'stage' => 'initializing',
+            'percent' => 8,
+            'speed' => 'Connecting...',
+            'text' => 'Initializing stream extractor...',
+        ], 120);
 
         // Ensure system PATH and Windows PyInstaller temp environment variables are populated
         $this->ensureEnvironmentPath();
@@ -140,7 +173,6 @@ class DownloaderController extends Controller
         // Clean and sanitize the URL (strip playlist & mix tracking parameters)
         $url = $this->sanitizeMediaUrl($rawUrl);
 
-        $downloadId = (string) Str::uuid();
         $tempPath = storage_path('app/temp/downloads/'.$downloadId);
 
         if (! File::isDirectory($tempPath)) {
@@ -148,15 +180,66 @@ class DownloaderController extends Controller
         }
 
         $processLogs = [];
+        $lastKnownSpeed = null;
+        $lastKnownSize = null;
 
         try {
             $yt = new YoutubeDl;
 
-            // Capture CLI output for debugging and status inspection
-            $yt->debug(function (string $type, string $buffer) use (&$processLogs): void {
+            // Progress callback for live percentage & speed tracking
+            $yt->onProgress(function ($target, $percent, $size, $speed) use ($downloadId, &$lastKnownSpeed, &$lastKnownSize): void {
+                $cleanPercent = (float) str_replace('%', '', (string) $percent);
+                $rounded = min(94, max(10, (int) round($cleanPercent)));
+
+                if (! empty($speed) && trim($speed) !== '' && ! str_contains(strtolower($speed), 'unknown')) {
+                    $lastKnownSpeed = trim($speed);
+                }
+                if (! empty($size) && trim($size) !== '') {
+                    $lastKnownSize = trim($size);
+                }
+
+                Cache::put("download_progress_{$downloadId}", [
+                    'stage' => 'downloading',
+                    'percent' => $rounded,
+                    'size' => $lastKnownSize,
+                    'speed' => $lastKnownSpeed ?: 'Processing stream...',
+                    'text' => "Downloading media stream ({$rounded}%)...",
+                ], 120);
+            });
+
+            // Capture CLI output for debugging & transcode/merge detection + buffer regex fallback
+            $yt->debug(function (string $type, string $buffer) use (&$processLogs, $downloadId, &$lastKnownSpeed, &$lastKnownSize): void {
                 $trimmed = trim($buffer);
                 if ($trimmed !== '') {
                     $processLogs[] = "[$type] ".$trimmed;
+
+                    if (preg_match('/\[download\]\s+(?<percent>\d+(?:\.\d+)?%)\s+of\s+(?<size>[~]?\d+(?:\.\d+)?(?:K|M|G)iB)(?:\s+at\s+(?<speed>\d+(?:\.\d+)?(?:K|M|G)iB\/s))?/i', $buffer, $pm)) {
+                        if (! empty($pm['speed'])) {
+                            $lastKnownSpeed = trim($pm['speed']);
+                        }
+                        if (! empty($pm['size'])) {
+                            $lastKnownSize = trim($pm['size']);
+                        }
+                        $cleanPercent = (float) str_replace('%', '', (string) $pm['percent']);
+                        $rounded = min(94, max(10, (int) round($cleanPercent)));
+
+                        Cache::put("download_progress_{$downloadId}", [
+                            'stage' => 'downloading',
+                            'percent' => $rounded,
+                            'size' => $lastKnownSize,
+                            'speed' => $lastKnownSpeed ?: 'Processing stream...',
+                            'text' => "Downloading media stream ({$rounded}%)...",
+                        ], 120);
+                    }
+
+                    if (str_contains($buffer, '[ffmpeg]') || str_contains($buffer, '[Merger]') || str_contains($buffer, '[ExtractAudio]')) {
+                        Cache::put("download_progress_{$downloadId}", [
+                            'stage' => 'transcoding',
+                            'percent' => 96,
+                            'speed' => $lastKnownSpeed ?: 'Processing...',
+                            'text' => 'Transcoding & assembling media...',
+                        ], 120);
+                    }
                 }
             });
 
@@ -170,7 +253,8 @@ class DownloaderController extends Controller
                 ->url($url)
                 ->output('%(title).100B.%(ext)s')
                 ->noPlaylist()
-                ->userAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36');
+                ->userAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36')
+                ->extractorArgs('youtube', 'player_client=web_embedded,tv_embedded,android');
 
             $ffmpegDir = $this->resolveFfmpegDirectory();
             if ($ffmpegDir) {
@@ -186,17 +270,15 @@ class DownloaderController extends Controller
                     default => '320K', // Fixed 320 kbps CBR for best quality
                 };
 
-                $options = $options->extractorArgs('youtube', 'player_client=web_creator,mweb')
-                    ->extractAudio(true)
+                $options = $options->extractAudio(true)
                     ->audioFormat('mp3')
                     ->audioQuality($audioQuality);
             } else {
                 $formatSelector = match ($resolution) {
-                    '1080' => 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
+                    '1080', 'best' => 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
                     '720' => 'bestvideo[height<=720]+bestaudio/best[height<=720]/best',
                     '480' => 'bestvideo[height<=480]+bestaudio/best[height<=480]/best',
                     '360' => 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',
-                    default => 'bestvideo+bestaudio/best',
                 };
 
                 $options = $options->format($formatSelector)
@@ -248,6 +330,14 @@ class DownloaderController extends Controller
                 }
             }
 
+            // Mark completion in cache
+            Cache::put("download_progress_{$downloadId}", [
+                'stage' => 'completed',
+                'percent' => 100,
+                'speed' => $lastKnownSpeed ?: 'Complete',
+                'text' => 'Download ready! Saving file to your device...',
+            ], 60);
+
             return response()
                 ->download($filePath, $fileName)
                 ->deleteFileAfterSend(true);
@@ -256,6 +346,13 @@ class DownloaderController extends Controller
             if (File::isDirectory($tempPath)) {
                 File::deleteDirectory($tempPath);
             }
+
+            Cache::put("download_progress_{$downloadId}", [
+                'stage' => 'error',
+                'percent' => 0,
+                'speed' => 'Failed',
+                'text' => 'Download failed: '.$e->getMessage(),
+            ], 60);
 
             Log::error('Media download failed: '.$e->getMessage(), [
                 'url' => $url,

@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\Cache;
+
 test('it renders the downloader page successfully', function () {
     $response = $this->get(route('downloader.index'));
 
@@ -60,4 +62,25 @@ test('it validates url for info endpoint', function () {
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['url']);
+});
+
+test('it returns progress status for a download task', function () {
+    $downloadId = 'test_progress_123';
+    Cache::put("download_progress_{$downloadId}", [
+        'stage' => 'downloading',
+        'percent' => 50,
+        'size' => '25.0MiB',
+        'speed' => '5.2MiB/s',
+        'text' => 'Downloading media stream (50%)...',
+    ], 60);
+
+    $response = $this->getJson(route('downloader.progress', ['downloadId' => $downloadId]));
+
+    $response->assertOk()
+        ->assertJson([
+            'success' => true,
+            'stage' => 'downloading',
+            'percent' => 50,
+            'speed' => '5.2MiB/s',
+        ]);
 });
