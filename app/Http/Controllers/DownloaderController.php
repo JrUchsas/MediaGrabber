@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\Process\Process;
 use YoutubeDl\Options;
 use YoutubeDl\YoutubeDl;
 
@@ -19,6 +21,162 @@ class DownloaderController extends Controller
     public function index()
     {
         return view('downloader');
+    }
+
+    /**
+     * Fetch media metadata, preview, available formats, and size estimates via AJAX.
+     */
+    public function info(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url'],
+        ]);
+
+        $this->ensureEnvironmentPath();
+        $url = $this->sanitizeMediaUrl($validated['url']);
+
+        try {
+            $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
+            if (! $ytDlpBin) {
+                throw new \RuntimeException('yt-dlp binary is not installed or resolved.');
+            }
+
+            $cmd = [
+                $ytDlpBin,
+                '--dump-single-json',
+                '--no-playlist',
+                '--skip-download',
+                '--no-warnings',
+                $url,
+            ];
+
+            $process = new Process($cmd);
+            $process->setTimeout(30);
+            $process->run();
+
+            if (! $process->isSuccessful()) {
+                throw new \RuntimeException($process->getErrorOutput() ?: 'Failed to fetch media metadata.');
+            }
+
+            $data = json_decode($process->getOutput(), true);
+
+            if (! is_array($data) || empty($data['title'])) {
+                throw new \RuntimeException('Could not parse metadata from the provided URL.');
+            }
+
+            $duration = (float) ($data['duration'] ?? 0);
+
+            // Estimate best standalone audio size (in bytes)
+            $bestAudioBytes = 0;
+            if (! empty($data['formats'])) {
+                foreach ($data['formats'] as $f) {
+                    if (! empty($f['acodec']) && $f['acodec'] !== 'none' && (empty($f['vcodec']) || $f['vcodec'] === 'none')) {
+                        $audioSize = $f['filesize'] ?? ($f['filesize_approx'] ?? 0);
+                        if (! $audioSize && ! empty($f['tbr']) && $duration > 0) {
+                            $audioSize = ($f['tbr'] * 1000 / 8) * $duration;
+                        }
+                        if ($audioSize > $bestAudioBytes) {
+                            $bestAudioBytes = $audioSize;
+                        }
+                    }
+                }
+            }
+
+            // Calculate video resolution estimates
+            $resolutionMap = [];
+            if (! empty($data['formats'])) {
+                foreach ($data['formats'] as $f) {
+                    if (! empty($f['height']) && is_numeric($f['height'])) {
+                        $height = (int) $f['height'];
+                        if (in_array($height, [1080, 720, 480, 360])) {
+                            $size = $f['filesize'] ?? ($f['filesize_approx'] ?? 0);
+                            if (! $size && ! empty($f['tbr']) && $duration > 0) {
+                                $size = ($f['tbr'] * 1000 / 8) * $duration;
+                            }
+
+                            // If video stream has no audio, add audio stream size
+                            if (! empty($f['acodec']) && $f['acodec'] === 'none') {
+                                $size += $bestAudioBytes;
+                            }
+
+                            if (! isset($resolutionMap[$height]) || $size > $resolutionMap[$height]['bytes']) {
+                                $resolutionMap[$height] = [
+                                    'height' => $height,
+                                    'bytes' => (int) $size,
+                                    'size_formatted' => $size > 0 ? $this->formatBytes($size) : null,
+                                ];
+                            }
+                        }
+                    }
+                }
+            }
+
+            krsort($resolutionMap);
+            $resolutions = array_values($resolutionMap);
+
+            // Audio Bitrate Size Estimates (based on duration)
+            $audioSizes = [];
+            $bitrates = [
+                '320k' => 320,
+                '256k' => 256,
+                '192k' => 192,
+                '128k' => 128,
+                '64k' => 64,
+            ];
+
+            foreach ($bitrates as $key => $kbps) {
+                $estBytes = $duration > 0 ? ($kbps * 1000 / 8) * $duration : 0;
+                $audioSizes[$key] = [
+                    'bitrate' => $key,
+                    'bytes' => (int) $estBytes,
+                    'size_formatted' => $estBytes > 0 ? $this->formatBytes($estBytes) : null,
+                ];
+            }
+
+            // Formatted duration
+            $durationFormatted = $data['duration_string'] ?? null;
+            if (! $durationFormatted && $duration > 0) {
+                $durationFormatted = $duration >= 3600
+                    ? sprintf('%02d:%02d:%02d', ($duration / 3600), ($duration / 60 % 60), $duration % 60)
+                    : sprintf('%02d:%02d', ($duration / 60 % 60), $duration % 60);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'title' => $data['title'] ?? 'Unknown Title',
+                    'uploader' => $data['uploader'] ?? ($data['channel'] ?? 'Unknown Artist/Creator'),
+                    'thumbnail' => $data['thumbnail'] ?? null,
+                    'duration' => $durationFormatted ?: 'Live / Unknown',
+                    'duration_seconds' => (int) $duration,
+                    'platform' => $data['extractor_key'] ?? ($data['extractor'] ?? 'Social Media'),
+                    'resolutions' => $resolutions,
+                    'audio_sizes' => $audioSizes,
+                ],
+            ]);
+
+        } catch (\Throwable $e) {
+            Log::error('Info fetch failed: '.$e->getMessage(), ['url' => $url]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to preview media: '.$e->getMessage(),
+            ], 422);
+        }
+    }
+
+    /**
+     * Helper to format bytes into readable human format.
+     */
+    protected function formatBytes(float|int $bytes, int $precision = 1): string
+    {
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $bytes = max($bytes, 0);
+        $pow = floor(($bytes ? log($bytes) : 0) / log(1024));
+        $pow = min((int) $pow, count($units) - 1);
+        $bytes /= pow(1024, $pow);
+
+        return round($bytes, $precision).' '.$units[$pow];
     }
 
     /**
@@ -36,12 +194,14 @@ class DownloaderController extends Controller
             'format' => ['required', 'in:video,audio'],
             'resolution' => ['nullable', 'string', 'in:best,1080,720,480,360'],
             'bitrate' => ['nullable', 'string', 'in:best,320k,256k,192k,128k,64k'],
+            'custom_filename' => ['nullable', 'string', 'max:255'],
         ]);
 
         $rawUrl = $validated['url'];
         $format = $validated['format'];
         $resolution = $validated['resolution'] ?? 'best';
         $bitrate = $validated['bitrate'] ?? 'best';
+        $customFilename = ! empty($validated['custom_filename']) ? trim($validated['custom_filename']) : null;
 
         // Ensure system PATH and Windows PyInstaller temp environment variables are populated
         $this->ensureEnvironmentPath();
@@ -145,6 +305,16 @@ class DownloaderController extends Controller
 
             if (! $filePath || ! file_exists($filePath)) {
                 throw new \RuntimeException('No media stream could be extracted from the provided URL.');
+            }
+
+            // Custom Filename Renaming
+            if ($customFilename) {
+                $extension = pathinfo($fileName, PATHINFO_EXTENSION);
+                $sanitized = preg_replace('/[^\w\s\d\-_~,;.\[\]\(\)]/u', '', $customFilename);
+                $sanitized = trim($sanitized);
+                if ($sanitized !== '') {
+                    $fileName = $sanitized.'.'.$extension;
+                }
             }
 
             return response()

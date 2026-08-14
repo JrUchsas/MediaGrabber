@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Universal Social Media Downloader</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -37,17 +38,17 @@
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-12">
-        <div class="text-center space-y-3 mb-10">
+    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12">
+        <div class="text-center space-y-3 mb-8 sm:mb-10">
             <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
                 Download Any Video or Audio
             </h1>
             <p class="text-slate-400 text-sm sm:text-base max-w-lg mx-auto">
-                Paste any link from YouTube, TikTok, Twitter/X, Instagram, Facebook, or Reddit to download in customized quality.
+                Paste any link from YouTube, TikTok, Twitter/X, Instagram, Facebook, or Reddit to preview, customize, and download.
             </p>
             
             <!-- Supported Platform Tags -->
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs font-medium text-slate-400">
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs font-medium text-slate-400">
                 <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
                     <span class="w-2 h-2 rounded-full bg-red-500"></span> YouTube
                 </span>
@@ -67,13 +68,13 @@
         </div>
 
         <!-- Download Card -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/60 relative overflow-hidden">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/60 relative overflow-hidden space-y-6">
             <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
             <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
             <!-- Error Alert -->
             @if ($errors->any())
-                <div class="mb-6 rounded-2xl bg-red-500/10 border border-red-500/30 p-4 flex items-start space-x-3 text-red-300 text-sm">
+                <div class="rounded-2xl bg-red-500/10 border border-red-500/30 p-4 flex items-start space-x-3 text-red-300 text-sm">
                     <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                     </svg>
@@ -92,24 +93,113 @@
             <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" class="space-y-6 relative">
                 @csrf
 
-                <!-- URL Input Field -->
+                <!-- URL Input Field & Fetch Button Container -->
                 <div>
-                    <label for="url" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Media URL
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="url" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
+                            Media URL
+                        </label>
+                        <!-- Change link button when preview is active -->
+                        <button type="button" id="clearLinkBtn" class="hidden text-xs text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer transition-all">
+                            Change / Clear Link
+                        </button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                </svg>
+                            </div>
+                            <input
+                                type="url"
+                                name="url"
+                                id="url"
+                                required
+                                value="{{ old('url') }}"
+                                placeholder="https://www.youtube.com/watch?v=..."
+                                class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
+                            >
+                        </div>
+                        <button
+                            type="button"
+                            id="fetchInfoBtn"
+                            class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-slate-200 text-sm transition-all flex items-center justify-center space-x-2 shrink-0 cursor-pointer"
+                        >
+                            <svg id="fetchIcon" class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                            </svg>
+                            <svg id="fetchSpinner" class="animate-spin h-4 w-4 text-indigo-400 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span id="fetchText">Preview Info</span>
+                        </button>
+                    </div>
+                    <!-- Empty URL Warning Message -->
+                    <p id="urlWarningMsg" class="hidden text-xs text-amber-400 font-semibold mt-2 flex items-center gap-1.5 animate-pulse">
+                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+                        </svg>
+                        <span>Please paste a link first!</span>
+                    </p>
+                </div>
+
+                <!-- Interactive Media Preview Card -->
+                <div id="previewCard" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/30 p-4 transition-all animate-fade-in shadow-xl">
+                    <div class="flex flex-col sm:flex-row gap-4 items-start">
+                        <!-- Thumbnail with Duration Overlay -->
+                        <div class="relative rounded-xl overflow-hidden bg-slate-900 shrink-0 w-full sm:w-48 aspect-video border border-slate-800">
+                            <img id="previewThumbnail" src="" alt="Media Thumbnail" class="w-full h-full object-cover">
+                            <span id="previewDuration" class="absolute bottom-2 right-2 text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/80 text-white backdrop-blur-sm">
+                                00:00
+                            </span>
+                        </div>
+                        <!-- Metadata Info & Size Estimation -->
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div class="flex items-center justify-between flex-wrap gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span id="previewPlatform" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                        Platform
+                                    </span>
+                                    <span id="previewUploader" class="text-xs text-slate-400 truncate"></span>
+                                </div>
+                                <!-- Estimated Download Size Badge -->
+                                <div id="previewEstSizeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-bold shadow-sm">
+                                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    <span id="previewEstSizeText">Est. Size: Auto</span>
+                                </div>
+                            </div>
+                            <h3 id="previewTitle" class="text-sm font-bold text-white leading-snug line-clamp-2"></h3>
+                            <!-- Available Resolutions Badges -->
+                            <div class="pt-1">
+                                <span class="text-[11px] text-slate-400 block mb-1 font-medium">Available Video Qualities:</span>
+                                <div id="previewResolutions" class="flex flex-wrap gap-1.5"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Custom Filename Input -->
+                <div>
+                    <label for="custom_filename" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                        Custom Filename <span class="text-slate-500 font-normal lowercase">(optional - leave blank to keep original title)</span>
                     </label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
                             </svg>
                         </div>
                         <input
-                            type="url"
-                            name="url"
-                            id="url"
-                            required
-                            value="{{ old('url') }}"
-                            placeholder="https://www.youtube.com/watch?v=..."
+                            type="text"
+                            name="custom_filename"
+                            id="custom_filename"
+                            value="{{ old('custom_filename') }}"
+                            placeholder="e.g. My Favorite Track, Highlight Reel..."
                             class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
                         >
                     </div>
@@ -135,16 +225,16 @@
                             <input type="radio" name="format" value="audio" {{ old('format') === 'audio' ? 'checked' : '' }} class="format-radio w-4 h-4 text-indigo-600 bg-slate-900 border-slate-700 focus:ring-indigo-500 focus:ring-offset-slate-950">
                             <div class="ml-3 flex flex-col">
                                 <span class="text-sm font-semibold text-white">Audio (MP3)</span>
-                                <span class="text-xs text-slate-400">High bitrate audio extraction</span>
+                                <span class="text-xs text-slate-400">High quality audio only (MP3)</span>
                             </div>
                         </label>
                     </div>
                 </div>
 
-                <!-- Video Resolution Dropdown (Visible when Video format is selected) -->
+                <!-- Video Resolution Dropdown -->
                 <div id="videoResolutionSection" class="{{ old('format', 'video') === 'video' ? '' : 'hidden' }}">
                     <label for="resolution" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Video Resolution
+                        Video Resolution &amp; Estimated Size
                     </label>
                     <div class="relative">
                         <select
@@ -152,11 +242,11 @@
                             id="resolution"
                             class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
                         >
-                            <option value="best" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
-                            <option value="1080" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
-                            <option value="720" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
-                            <option value="480" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
-                            <option value="360" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
+                            <option value="best" data-size="" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
+                            <option value="1080" data-size="" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
+                            <option value="720" data-size="" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
+                            <option value="480" data-size="" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
+                            <option value="360" data-size="" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,10 +256,10 @@
                     </div>
                 </div>
 
-                <!-- Audio Bitrate Dropdown (Visible when Audio format is selected) -->
+                <!-- Audio Bitrate Dropdown -->
                 <div id="audioBitrateSection" class="{{ old('format') === 'audio' ? '' : 'hidden' }}">
                     <label for="bitrate" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Audio Bitrate
+                        Audio Bitrate &amp; Estimated Size
                     </label>
                     <div class="relative">
                         <select
@@ -177,12 +267,12 @@
                             id="bitrate"
                             class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
                         >
-                            <option value="best" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Quality / Original (Recommended)</option>
-                            <option value="320k" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
-                            <option value="256k" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
-                            <option value="192k" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
-                            <option value="128k" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
-                            <option value="64k" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
+                            <option value="best" data-size="" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Quality (320 kbps CBR - Recommended)</option>
+                            <option value="320k" data-size="" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
+                            <option value="256k" data-size="" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
+                            <option value="192k" data-size="" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
+                            <option value="128k" data-size="" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
+                            <option value="64k" data-size="" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
                         </select>
                         <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -217,7 +307,7 @@
         <p>&copy; {{ date('Y') }} MediaGrabber. All rights reserved. For personal &amp; archival use only.</p>
     </footer>
 
-    <!-- Form & Dropdown Toggle Script -->
+    <!-- Interactive Scripts -->
     <script>
         const form = document.getElementById('downloadForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -225,9 +315,60 @@
         const btnIcon = document.getElementById('btnIcon');
         const btnSpinner = document.getElementById('btnSpinner');
 
+        const urlInput = document.getElementById('url');
+        const urlWarningMsg = document.getElementById('urlWarningMsg');
+        const fetchInfoBtn = document.getElementById('fetchInfoBtn');
+        const clearLinkBtn = document.getElementById('clearLinkBtn');
+        const fetchIcon = document.getElementById('fetchIcon');
+        const fetchSpinner = document.getElementById('fetchSpinner');
+        const fetchText = document.getElementById('fetchText');
+
+        const previewCard = document.getElementById('previewCard');
+        const previewThumbnail = document.getElementById('previewThumbnail');
+        const previewDuration = document.getElementById('previewDuration');
+        const previewPlatform = document.getElementById('previewPlatform');
+        const previewUploader = document.getElementById('previewUploader');
+        const previewTitle = document.getElementById('previewTitle');
+        const previewResolutions = document.getElementById('previewResolutions');
+        const previewEstSizeText = document.getElementById('previewEstSizeText');
+
         const formatRadios = document.querySelectorAll('.format-radio');
         const videoSection = document.getElementById('videoResolutionSection');
         const audioSection = document.getElementById('audioBitrateSection');
+        const resolutionSelect = document.getElementById('resolution');
+        const bitrateSelect = document.getElementById('bitrate');
+
+        let currentMetadata = null;
+
+        function updateEstimatedSizeBadge() {
+            if (!currentMetadata) {
+                previewEstSizeText.textContent = 'Est. Size: Auto';
+                return;
+            }
+
+            const selectedFormat = document.querySelector('.format-radio:checked')?.value;
+            if (selectedFormat === 'audio') {
+                const selectedBitrate = bitrateSelect.value;
+                const optKey = selectedBitrate === 'best' ? '320k' : selectedBitrate;
+                const sizeInfo = currentMetadata.audio_sizes ? currentMetadata.audio_sizes[optKey] : null;
+                const sizeStr = sizeInfo?.size_formatted || '~10 MB';
+                previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
+            } else {
+                const selectedRes = resolutionSelect.value;
+                if (selectedRes === 'best') {
+                    const topRes = currentMetadata.resolutions?.[0];
+                    const sizeStr = (typeof topRes === 'object' ? topRes?.size_formatted : null) || '~45 MB';
+                    previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
+                } else {
+                    const matchedRes = currentMetadata.resolutions?.find(r => {
+                        const h = typeof r === 'object' && r !== null ? r.height : r;
+                        return String(h) === String(selectedRes);
+                    });
+                    const sizeStr = (typeof matchedRes === 'object' ? matchedRes?.size_formatted : null) || '~25 MB';
+                    previewEstSizeText.textContent = `Est. Size: ~${sizeStr}`;
+                }
+            }
+        }
 
         function toggleQualitySections() {
             const selectedFormat = document.querySelector('.format-radio:checked')?.value;
@@ -238,14 +379,157 @@
                 videoSection.classList.remove('hidden');
                 audioSection.classList.add('hidden');
             }
+            updateEstimatedSizeBadge();
         }
 
         formatRadios.forEach(radio => {
             radio.addEventListener('change', toggleQualitySections);
         });
 
-        // Initialize on load
+        resolutionSelect.addEventListener('change', updateEstimatedSizeBadge);
+        bitrateSelect.addEventListener('change', updateEstimatedSizeBadge);
+
+        // Initialize quality section
         toggleQualitySections();
+
+        // AJAX Metadata Preview Fetcher
+        async function fetchMediaInfo() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                urlWarningMsg.classList.remove('hidden');
+                urlInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
+                urlInput.focus();
+                return;
+            }
+
+            // Clear any warning
+            urlWarningMsg.classList.add('hidden');
+            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+
+            fetchInfoBtn.disabled = true;
+            fetchIcon.classList.add('hidden');
+            fetchSpinner.classList.remove('hidden');
+            fetchText.textContent = 'Fetching...';
+
+            try {
+                const response = await fetch("{{ route('downloader.info') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+
+                const result = await response.json();
+
+                if (result.success && result.data) {
+                    currentMetadata = result.data;
+                    const data = result.data;
+
+                    previewThumbnail.src = data.thumbnail || '';
+                    previewDuration.textContent = data.duration || '';
+                    previewPlatform.textContent = data.platform || 'Media';
+                    previewUploader.textContent = data.uploader || '';
+                    previewTitle.textContent = data.title || '';
+
+                    // Populate resolution badges & sizes in dropdown
+                    previewResolutions.innerHTML = '';
+                    if (data.resolutions && data.resolutions.length > 0) {
+                        data.resolutions.forEach(item => {
+                            const height = typeof item === 'object' && item !== null ? item.height : item;
+                            const sizeFormatted = typeof item === 'object' && item !== null ? item.size_formatted : null;
+
+                            const badge = document.createElement('span');
+                            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20';
+                            badge.textContent = sizeFormatted ? `${height}p (~${sizeFormatted})` : `${height}p`;
+                            previewResolutions.appendChild(badge);
+
+                            // Update resolution dropdown option text with exact size
+                            const opt = resolutionSelect.querySelector(`option[value="${height}"]`);
+                            if (opt) {
+                                const label = height === 1080 ? 'Full HD - 1920x1080' : (height === 720 ? 'HD - 1280x720' : (height === 480 ? 'Standard - 854x480' : 'Low Quality - 640x360'));
+                                opt.textContent = sizeFormatted ? `${height}p (${label} - ~${sizeFormatted})` : `${height}p (${label})`;
+                            }
+                        });
+
+                        const topItem = data.resolutions[0];
+                        const topHeight = typeof topItem === 'object' ? topItem.height : topItem;
+                        const topSize = typeof topItem === 'object' ? topItem.size_formatted : null;
+                        const bestOpt = resolutionSelect.querySelector('option[value="best"]');
+                        if (bestOpt) {
+                            bestOpt.textContent = topSize ? `Best Quality (${topHeight}p - ~${topSize})` : `Best Available Quality (${topHeight}p)`;
+                        }
+                    } else {
+                        previewResolutions.innerHTML = '<span class="text-xs text-slate-500">Auto stream quality</span>';
+                    }
+
+                    // Populate audio sizes in dropdown
+                    if (data.audio_sizes) {
+                        Object.entries(data.audio_sizes).forEach(([key, info]) => {
+                            const opt = bitrateSelect.querySelector(`option[value="${key}"]`);
+                            if (opt && info.size_formatted) {
+                                if (key === '320k') opt.textContent = `320 kbps (Extreme - ~${info.size_formatted})`;
+                                if (key === '256k') opt.textContent = `256 kbps (Very High - ~${info.size_formatted})`;
+                                if (key === '192k') opt.textContent = `192 kbps (High - ~${info.size_formatted})`;
+                                if (key === '128k') opt.textContent = `128 kbps (Standard - ~${info.size_formatted})`;
+                                if (key === '64k') opt.textContent = `64 kbps (Compact - ~${info.size_formatted})`;
+                            }
+                        });
+                        const bestAudioOpt = bitrateSelect.querySelector('option[value="best"]');
+                        if (bestAudioOpt && data.audio_sizes['320k']?.size_formatted) {
+                            bestAudioOpt.textContent = `Best Quality (320 kbps - ~${data.audio_sizes['320k'].size_formatted})`;
+                        }
+                    }
+
+                    updateEstimatedSizeBadge();
+
+                    // Show Preview Card
+                    previewCard.classList.remove('hidden');
+
+                    // Hide "Preview Info" button and show "Change / Clear Link"
+                    fetchInfoBtn.classList.add('hidden');
+                    clearLinkBtn.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error('Failed to preview media info:', err);
+            } finally {
+                fetchInfoBtn.disabled = false;
+                fetchIcon.classList.remove('hidden');
+                fetchSpinner.classList.add('hidden');
+                fetchText.textContent = 'Preview Info';
+            }
+        }
+
+        fetchInfoBtn.addEventListener('click', fetchMediaInfo);
+
+        // Auto fetch preview on paste
+        urlInput.addEventListener('paste', () => {
+            setTimeout(fetchMediaInfo, 100);
+        });
+
+        // If user types, clear warning message
+        urlInput.addEventListener('input', () => {
+            urlWarningMsg.classList.add('hidden');
+            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            if (previewCard.classList.contains('hidden')) {
+                fetchInfoBtn.classList.remove('hidden');
+                clearLinkBtn.classList.add('hidden');
+            }
+        });
+
+        // Change / Clear Link handler
+        clearLinkBtn.addEventListener('click', () => {
+            urlInput.value = '';
+            urlInput.focus();
+            urlWarningMsg.classList.add('hidden');
+            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            previewCard.classList.add('hidden');
+            currentMetadata = null;
+            clearLinkBtn.classList.add('hidden');
+            fetchInfoBtn.classList.remove('hidden');
+        });
 
         form.addEventListener('submit', () => {
             submitBtn.disabled = true;

@@ -22,3 +22,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Agent & AI generated files
+.agents/
+.ai/
+AGENTS.md
+scratch*
+test_*.php

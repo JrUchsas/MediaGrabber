@@ -6,6 +6,7 @@ test('it renders the downloader page successfully', function () {
     $response->assertOk()
         ->assertSee('Download Any Video or Audio')
         ->assertSee('Media URL')
+        ->assertSee('Custom Filename')
         ->assertSee('Video Resolution')
         ->assertSee('Audio Bitrate');
 });
@@ -52,4 +53,11 @@ test('it validates allowed audio bitrates', function () {
     ]);
 
     $response->assertSessionHasErrors(['bitrate']);
+});
+
+test('it validates url for info endpoint', function () {
+    $response = $this->postJson(route('downloader.info'), []);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['url']);
 });
