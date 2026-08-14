@@ -76,6 +76,9 @@ class ProcessDownloadCommand extends Command
             $cmd = [
                 $ytDlpBin,
                 '--no-playlist',
+                '--no-cache-dir',
+                '--retries', '5',
+                '--fragment-retries', '5',
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
                 '--newline',
@@ -97,7 +100,7 @@ class ProcessDownloadCommand extends Command
                 };
 
                 $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_creator,mweb,android';
+                $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
                 $cmd[] = '-x';
                 $cmd[] = '--audio-format';
                 $cmd[] = 'mp3';
@@ -112,7 +115,7 @@ class ProcessDownloadCommand extends Command
                 };
 
                 $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
+                $cmd[] = 'youtube:player_client=web,web_embedded,android';
                 $cmd[] = '-f';
                 $cmd[] = $formatSelector;
                 $cmd[] = '--merge-output-format';
