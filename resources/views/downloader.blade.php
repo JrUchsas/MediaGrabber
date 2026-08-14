@@ -30,10 +30,6 @@
                     <span class="text-xs text-slate-400">Social Video &amp; Audio Downloader</span>
                 </div>
             </div>
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Fast &amp; Free
-            </span>
         </div>
     </header>
 
@@ -426,7 +422,76 @@
                 <input type="hidden" name="custom_filename" id="subFilenameInput" value="">
             </form>
         </div>
+
+        <!-- Feature 8: Recent Downloads History Tray -->
+        <div id="historySection" class="mt-8 bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl transition-all">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base font-bold text-white tracking-wide">Recent Downloads</h3>
+                            <span id="historyCountBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">0</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Quickly re-download or manage your recently saved media</p>
+                    </div>
+                </div>
+                <button type="button" id="clearHistoryBtn" class="hidden text-xs text-slate-400 hover:text-red-400 transition-colors flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 border border-transparent hover:border-red-500/20 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    <span>Clear All</span>
+                </button>
+            </div>
+
+            <!-- Filter Tabs (Feature 8) -->
+            <div id="historyFilterTabs" class="hidden flex items-center gap-2 mb-4">
+                <button type="button" onclick="setHistoryFilter('all')" id="filterTabAll" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                    <span>All</span> (<span id="countFilterAll">0</span>)
+                </button>
+                <button type="button" onclick="setHistoryFilter('video')" id="filterTabVideo" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    <span>Videos</span> (<span id="countFilterVideo">0</span>)
+                </button>
+                <button type="button" onclick="setHistoryFilter('audio')" id="filterTabAudio" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                    </svg>
+                    <span>Audios</span> (<span id="countFilterAudio">0</span>)
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="historyEmptyState" class="py-8 text-center">
+                <div class="w-12 h-12 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center mx-auto text-slate-500 mb-3">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
+                    </svg>
+                </div>
+                <p class="text-sm font-medium text-slate-300">No recent downloads yet</p>
+                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Media you download will be saved here in your browser for instant one-click access.</p>
+            </div>
+
+            <!-- Grid of recent items -->
+            <div id="historyListContainer" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
     </main>
+
+    <!-- Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-center gap-2 bg-slate-900 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastMessage">URL copied to clipboard!</span>
+    </div>
 
     <!-- Footer -->
     <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
@@ -511,6 +576,8 @@
         toggleQualitySections();
 
         // AJAX Metadata Preview Fetcher
+        let currentMediaMetadata = null;
+
         async function fetchMediaInfo() {
             const url = urlInput.value.trim();
             if (!url) {
@@ -544,6 +611,7 @@
 
                 if (result.success && result.data) {
                     const data = result.data;
+                    currentMediaMetadata = { ...data, url: url };
 
                     previewThumbnail.src = data.thumbnail || '';
                     previewDuration.textContent = data.duration || '';
@@ -671,7 +739,69 @@
             currentMaxPercent = 5;
         }
 
-        function startProgressTracking(downloadId) {
+        function extractYouTubeId(url) {
+            try {
+                const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+                const match = url.match(regExp);
+                return (match && match[2].length === 11) ? match[2] : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function getPlatformDetails(url, platformName = '') {
+            let name = platformName;
+            if (!name || name === 'Media') {
+                try {
+                    const u = new URL(url);
+                    const host = u.hostname.toLowerCase();
+                    if (host.includes('youtube.com') || host.includes('youtu.be')) name = 'YouTube';
+                    else if (host.includes('tiktok.com')) name = 'TikTok';
+                    else if (host.includes('facebook.com') || host.includes('fb.watch')) name = 'Facebook';
+                    else if (host.includes('instagram.com')) name = 'Instagram';
+                    else if (host.includes('twitter.com') || host.includes('x.com')) name = 'Twitter / X';
+                    else if (host.includes('reddit.com')) name = 'Reddit';
+                    else if (host.includes('vimeo.com')) name = 'Vimeo';
+                    else if (host.includes('soundcloud.com')) name = 'SoundCloud';
+                    else name = 'Media';
+                } catch {
+                    name = 'Media';
+                }
+            }
+
+            const styles = {
+                'YouTube': { badgeClass: 'bg-red-500/20 text-red-400 border-red-500/30', dot: 'bg-red-500' },
+                'TikTok': { badgeClass: 'bg-pink-500/20 text-pink-400 border-pink-500/30', dot: 'bg-pink-500' },
+                'Instagram': { badgeClass: 'bg-purple-500/20 text-purple-400 border-purple-500/30', dot: 'bg-purple-500' },
+                'Twitter / X': { badgeClass: 'bg-sky-500/20 text-sky-400 border-sky-500/30', dot: 'bg-sky-500' },
+                'Twitter': { badgeClass: 'bg-sky-500/20 text-sky-400 border-sky-500/30', dot: 'bg-sky-500' },
+                'Facebook': { badgeClass: 'bg-blue-500/20 text-blue-400 border-blue-500/30', dot: 'bg-blue-500' },
+                'Reddit': { badgeClass: 'bg-orange-500/20 text-orange-400 border-orange-500/30', dot: 'bg-orange-500' },
+                'Vimeo': { badgeClass: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', dot: 'bg-cyan-500' },
+                'SoundCloud': { badgeClass: 'bg-amber-500/20 text-amber-400 border-amber-500/30', dot: 'bg-amber-500' }
+            };
+
+            const matched = styles[name] || { badgeClass: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', dot: 'bg-indigo-500' };
+
+            return {
+                name: name,
+                badgeClass: matched.badgeClass,
+                dot: matched.dot
+            };
+        }
+
+        function getEffectiveThumbnail(url, explicitThumb = '') {
+            if (explicitThumb && explicitThumb.trim() !== '') {
+                return explicitThumb;
+            }
+            const ytId = extractYouTubeId(url);
+            if (ytId) {
+                return `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
+            }
+            return '';
+        }
+
+        function startProgressTracking(downloadId, downloadMeta = {}) {
             stopProgressTracking();
             currentMaxPercent = 5;
             let pollCount = 0;
@@ -741,6 +871,44 @@
                                 setTimeout(() => dlLink.remove(), 2000);
                             }
 
+                            // Save to Recent Downloads History (Feature 8)
+                            try {
+                                const finalUrl = downloadMeta.url || urlInput.value.trim();
+                                const finalFormat = downloadMeta.format || document.querySelector('.format-radio:checked')?.value || 'video';
+                                const finalResolution = downloadMeta.resolution || document.getElementById('resolution').value;
+                                const finalBitrate = downloadMeta.bitrate || document.getElementById('bitrate').value;
+                                const qualityLabel = finalFormat === 'audio' 
+                                    ? (finalBitrate === 'best' ? '320kbps MP3' : `${finalBitrate} MP3`)
+                                    : (finalResolution === 'best' ? '1080p MP4' : `${finalResolution}p MP4`);
+
+                                const finalTitle = data.title || downloadMeta.title || downloadMeta.customFilename || previewTitle.textContent.trim() || 'Downloaded Media';
+                                const finalThumb = getEffectiveThumbnail(finalUrl, data.thumbnail || downloadMeta.thumbnail || previewThumbnail.src || '');
+                                const platformInfo = getPlatformDetails(finalUrl, data.platform || downloadMeta.platform || previewPlatform.textContent.trim());
+                                const finalDuration = data.duration || downloadMeta.duration || previewDuration.textContent.trim() || '';
+                                const finalUploader = data.uploader || downloadMeta.uploader || previewUploader.textContent.trim() || '';
+
+                                const historyItem = {
+                                    id: 'hist_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                                    url: finalUrl,
+                                    title: finalTitle,
+                                    thumbnail: finalThumb,
+                                    uploader: finalUploader,
+                                    platform: platformInfo.name,
+                                    duration: finalDuration,
+                                    format: finalFormat,
+                                    resolution: finalResolution,
+                                    bitrate: finalBitrate,
+                                    quality: qualityLabel,
+                                    timestamp: Date.now()
+                                };
+
+                                if (finalUrl) {
+                                    addToHistory(historyItem);
+                                }
+                            } catch (histErr) {
+                                console.warn('Failed to record download history:', histErr);
+                            }
+
                             setTimeout(() => {
                                 resetSubmitBtn();
                             }, 3000);
@@ -792,7 +960,23 @@
             const bitrate = document.getElementById('bitrate').value;
             const customFilename = customFilenameInput.value.trim();
 
-            startProgressTracking(downloadId);
+            const platformInfo = getPlatformDetails(url, currentMediaMetadata?.platform || previewPlatform.textContent.trim());
+            const thumbnail = getEffectiveThumbnail(url, currentMediaMetadata?.thumbnail || previewThumbnail.src);
+
+            const downloadMeta = {
+                url: url,
+                format: selectedFormat,
+                resolution: resolution,
+                bitrate: bitrate,
+                customFilename: customFilename,
+                title: currentMediaMetadata?.title || previewTitle.textContent.trim() || '',
+                thumbnail: thumbnail,
+                uploader: currentMediaMetadata?.uploader || previewUploader.textContent.trim() || '',
+                platform: platformInfo.name,
+                duration: currentMediaMetadata?.duration || previewDuration.textContent.trim() || ''
+            };
+
+            startProgressTracking(downloadId, downloadMeta);
 
             try {
                 const response = await fetch("{{ route('downloader.process') }}", {
@@ -837,6 +1021,292 @@
                 resetSubmitBtn();
             @endif
         });
+
+        // ==========================================
+        // Feature 8: Recent Downloads History System
+        // ==========================================
+        const HISTORY_STORAGE_KEY = 'mediagrabber_recent_downloads';
+        let currentHistoryFilter = 'all';
+
+        function getHistory() {
+            try {
+                const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveHistory(items) {
+            try {
+                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(items.slice(0, 20)));
+            } catch (e) {
+                console.warn('Failed to save download history:', e);
+            }
+        }
+
+        function addToHistory(item) {
+            let items = getHistory();
+            // Separate entry for video and audio by filtering on BOTH url AND format
+            items = items.filter(i => !(i.url === item.url && i.format === item.format));
+            items.unshift(item);
+            saveHistory(items);
+            renderHistory();
+        }
+
+        function removeFromHistory(id) {
+            let items = getHistory();
+            items = items.filter(i => i.id !== id);
+            saveHistory(items);
+            renderHistory();
+            showToast('Item removed from history');
+        }
+
+        function clearAllHistory() {
+            if (confirm('Are you sure you want to clear your download history?')) {
+                localStorage.removeItem(HISTORY_STORAGE_KEY);
+                renderHistory();
+                showToast('Download history cleared');
+            }
+        }
+
+        function setHistoryFilter(filter) {
+            currentHistoryFilter = filter;
+            
+            const tabs = {
+                all: document.getElementById('filterTabAll'),
+                video: document.getElementById('filterTabVideo'),
+                audio: document.getElementById('filterTabAudio')
+            };
+
+            Object.entries(tabs).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === filter) {
+                    btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
+                } else {
+                    btn.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer';
+                }
+            });
+
+            renderHistory();
+        }
+
+        function timeAgo(timestamp) {
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            if (seconds < 60) return 'Just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            if (!toast || !toastMsg) return;
+
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeJs(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '\\"');
+        }
+
+        function loadHistoryItem(id) {
+            const items = getHistory();
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+
+            urlInput.value = item.url;
+            urlWarningMsg.classList.add('hidden');
+            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+
+            const formatRadio = document.querySelector(`.format-radio[value="${item.format}"]`);
+            if (formatRadio) {
+                formatRadio.checked = true;
+                toggleQualitySections();
+            }
+
+            if (item.format === 'video' && item.resolution) {
+                document.getElementById('resolution').value = item.resolution;
+            } else if (item.format === 'audio' && item.bitrate) {
+                document.getElementById('bitrate').value = item.bitrate;
+            }
+
+            fetchMediaInfo();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('Loaded into downloader');
+        }
+
+        function copyHistoryUrl(url) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('URL copied to clipboard!');
+                }).catch(() => {
+                    fallbackCopyText(url);
+                });
+            } else {
+                fallbackCopyText(url);
+            }
+        }
+
+        function fallbackCopyText(text) {
+            const input = document.createElement('input');
+            input.value = text;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            input.remove();
+            showToast('URL copied to clipboard!');
+        }
+
+        function renderHistory() {
+            const allItems = getHistory();
+            const countBadge = document.getElementById('historyCountBadge');
+            const clearBtn = document.getElementById('clearHistoryBtn');
+            const emptyState = document.getElementById('historyEmptyState');
+            const listContainer = document.getElementById('historyListContainer');
+            const filterTabs = document.getElementById('historyFilterTabs');
+
+            const countAll = allItems.length;
+            const countVideo = allItems.filter(i => i.format === 'video').length;
+            const countAudio = allItems.filter(i => i.format === 'audio').length;
+
+            if (document.getElementById('countFilterAll')) document.getElementById('countFilterAll').textContent = countAll;
+            if (document.getElementById('countFilterVideo')) document.getElementById('countFilterVideo').textContent = countVideo;
+            if (document.getElementById('countFilterAudio')) document.getElementById('countFilterAudio').textContent = countAudio;
+
+            if (!allItems || allItems.length === 0) {
+                countBadge.textContent = '0';
+                clearBtn.classList.add('hidden');
+                if (filterTabs) filterTabs.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                listContainer.classList.add('hidden');
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            countBadge.textContent = countAll;
+            clearBtn.classList.remove('hidden');
+            if (filterTabs) filterTabs.classList.remove('hidden');
+
+            const items = currentHistoryFilter === 'all' 
+                ? allItems 
+                : allItems.filter(i => i.format === currentHistoryFilter);
+
+            if (items.length === 0) {
+                emptyState.classList.remove('hidden');
+                listContainer.classList.add('hidden');
+                listContainer.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listContainer.classList.remove('hidden');
+
+            listContainer.innerHTML = items.map(item => {
+                const platformData = getPlatformDetails(item.url, item.platform);
+                const thumbUrl = getEffectiveThumbnail(item.url, item.thumbnail);
+
+                return `
+                <div class="group relative flex flex-col sm:flex-row gap-3.5 p-3.5 bg-slate-950/60 hover:bg-slate-950/90 border border-slate-800/90 hover:border-slate-700 rounded-xl transition-all duration-200 shadow-sm">
+                    <!-- Thumbnail preview rectangle -->
+                    <div class="relative sm:w-36 h-28 sm:h-20 shrink-0 bg-slate-900 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center">
+                        ${thumbUrl ? `
+                            <img src="${thumbUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=60';">
+                        ` : `
+                            <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-tr from-slate-900 to-slate-800 text-slate-500">
+                                <svg class="w-7 h-7 text-indigo-400/80 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                </svg>
+                                <span class="text-[10px] font-semibold text-slate-400">${escapeHtml(platformData.name)}</span>
+                            </div>
+                        `}
+
+                        <!-- Platform Badge on thumbnail top-left -->
+                        <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${platformData.badgeClass} border backdrop-blur-md flex items-center gap-1 shadow-sm">
+                            <span class="w-1.5 h-1.5 rounded-full ${platformData.dot}"></span>
+                            ${escapeHtml(platformData.name)}
+                        </span>
+
+                        <!-- Duration badge on thumbnail bottom-right -->
+                        ${item.duration ? `
+                            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-black/85 backdrop-blur-sm text-white font-medium shadow-sm">
+                                ${escapeHtml(item.duration)}
+                            </span>
+                        ` : ''}
+                    </div>
+
+                    <!-- Content & Actions -->
+                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                        <div>
+                            <h4 class="text-xs font-bold text-slate-200 line-clamp-2 group-hover:text-indigo-300 transition-colors" title="${escapeHtml(item.title)}">
+                                ${escapeHtml(item.title)}
+                            </h4>
+                            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${item.format === 'audio' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'}">
+                                    ${escapeHtml(item.quality || (item.format === 'audio' ? 'Audio' : 'Video'))}
+                                </span>
+                                <span class="text-[11px] text-slate-500">
+                                    ${timeAgo(item.timestamp)}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Action buttons -->
+                        <div class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-900 flex-wrap">
+                            <button type="button" onclick="loadHistoryItem('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                <span>Download Again</span>
+                            </button>
+
+                            <button type="button" onclick="copyHistoryUrl('${escapeJs(item.url)}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                </svg>
+                                <span>Copy URL</span>
+                            </button>
+
+                            <button type="button" onclick="removeFromHistory('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-400 transition-colors ml-auto cursor-pointer" title="Remove from history">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        // Initialize history tray
+        document.getElementById('clearHistoryBtn')?.addEventListener('click', clearAllHistory);
+        renderHistory();
     </script>
 </body>
 </html>

@@ -11,7 +11,8 @@ test('it renders the downloader page successfully', function () {
         ->assertSee('Custom Filename')
         ->assertSee('Video Resolution')
         ->assertSee('Audio Bitrate')
-        ->assertSee('Extra Media Utilities');
+        ->assertSee('Extra Media Utilities')
+        ->assertSee('Recent Downloads');
 });
 
 test('it validates required fields for download', function () {

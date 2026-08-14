@@ -79,6 +79,7 @@ class ProcessDownloadCommand extends Command
                 '--no-cache-dir',
                 '--retries', '5',
                 '--fragment-retries', '5',
+                '--write-info-json',
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
                 '--newline',
@@ -228,11 +229,42 @@ class ProcessDownloadCommand extends Command
                 'filename' => $fileName,
             ], 300);
 
+            $cleanTitle = pathinfo($fileName, PATHINFO_FILENAME);
+            $metaTitle = null;
+            $metaThumbnail = null;
+            $metaDuration = null;
+            $metaUploader = null;
+            $metaPlatform = null;
+
+            $infoFiles = File::glob($tempPath.DIRECTORY_SEPARATOR.'*.info.json');
+            if (! empty($infoFiles)) {
+                $infoJson = json_decode(File::get($infoFiles[0]), true);
+                if (is_array($infoJson)) {
+                    $metaTitle = $infoJson['title'] ?? null;
+                    $metaThumbnail = $infoJson['thumbnail'] ?? null;
+                    $metaDuration = $infoJson['duration_string'] ?? null;
+                    if (! $metaDuration && ! empty($infoJson['duration'])) {
+                        $dur = (int) $infoJson['duration'];
+                        $metaDuration = $dur >= 3600
+                            ? sprintf('%02d:%02d:%02d', ($dur / 3600), ($dur / 60 % 60), $dur % 60)
+                            : sprintf('%02d:%02d', ($dur / 60 % 60), $dur % 60);
+                    }
+                    $metaUploader = $infoJson['uploader'] ?? ($infoJson['channel'] ?? null);
+                    $metaPlatform = $infoJson['extractor_key'] ?? ($infoJson['extractor'] ?? null);
+                }
+            }
+
             Cache::put("download_progress_{$downloadId}", [
                 'stage' => 'completed',
                 'percent' => 100,
                 'speed' => $lastKnownSpeed ?: 'Complete',
                 'text' => 'Download ready! Saving file to your device...',
+                'title' => $metaTitle ?: $cleanTitle,
+                'filename' => $fileName,
+                'thumbnail' => $metaThumbnail,
+                'duration' => $metaDuration,
+                'uploader' => $metaUploader,
+                'platform' => $metaPlatform,
                 'file_url' => url("/download/file/{$downloadId}"),
             ], 300);
 
