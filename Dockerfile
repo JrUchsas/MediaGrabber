@@ -15,7 +15,7 @@ FROM php:8.2-apache
 COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions pdo_sqlite mbstring xml zip bcmath
 
-# Install system dependencies, FFmpeg, Python, and yt-dlp
+# Install system dependencies, FFmpeg, Python, and yt-dlp with EJS/impersonation extras
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     curl \
@@ -23,11 +23,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     python3 \
     python3-pip \
-    && pip3 install --no-cache-dir --break-system-packages --upgrade yt-dlp \
+    && pip3 install --no-cache-dir --break-system-packages --upgrade "yt-dlp[default]" \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Node.js binary from stage 1 so yt-dlp can solve YouTube JS challenges
+# Provide Deno (default yt-dlp JS runtime) and Node.js for YouTube JS n-sig challenges
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
 COPY --from=frontend /usr/local/bin/node /usr/local/bin/node
 
 # Enable Apache mod_rewrite and point DocumentRoot to Laravel's public/ directory

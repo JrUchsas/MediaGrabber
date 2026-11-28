@@ -15,6 +15,16 @@ class YtDlpOptions
     {
         $args = [];
 
+        if (file_exists('/usr/local/bin/deno')) {
+            $args[] = '--js-runtimes';
+            $args[] = 'deno:/usr/local/bin/deno';
+        }
+
+        if (file_exists('/usr/local/bin/node')) {
+            $args[] = '--js-runtimes';
+            $args[] = 'node:/usr/local/bin/node';
+        }
+
         $cookiesPath = self::resolveCookiesFilePath();
         if ($cookiesPath !== null) {
             $args[] = '--cookies';
