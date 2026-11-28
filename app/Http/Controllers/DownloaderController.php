@@ -201,7 +201,7 @@ class DownloaderController extends Controller
         // Spawn detached background worker process
         $artisanPath = base_path('artisan');
         $isWindows = DIRECTORY_SEPARATOR === '\\';
-        $phpBinary = (defined('PHP_BINARY') && PHP_BINARY && file_exists(PHP_BINARY)) ? PHP_BINARY : 'php';
+        $phpBinary = $this->resolvePhpCliBinary();
 
         if ($isWindows) {
             $cmd = sprintf('start "" /B "%s" "%s" app:process-download %s', $phpBinary, $artisanPath, escapeshellarg($downloadId));
@@ -534,6 +534,26 @@ class DownloaderController extends Controller
         }
 
         return $url;
+    }
+
+    /**
+     * Resolve the PHP CLI executable path even when serving via Apache or PHP-FPM.
+     */
+    protected function resolvePhpCliBinary(): string
+    {
+        if (PHP_SAPI === 'cli' && defined('PHP_BINARY') && PHP_BINARY && file_exists(PHP_BINARY)) {
+            return PHP_BINARY;
+        }
+
+        if (defined('PHP_BINDIR') && PHP_BINDIR) {
+            $cliName = DIRECTORY_SEPARATOR === '\\' ? 'php.exe' : 'php';
+            $candidate = PHP_BINDIR.DIRECTORY_SEPARATOR.$cliName;
+            if (file_exists($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return 'php';
     }
 
     /**

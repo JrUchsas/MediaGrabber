@@ -12,7 +12,8 @@ test('it renders the downloader page successfully', function () {
         ->assertSee('Video Resolution')
         ->assertSee('Audio Bitrate')
         ->assertSee('Extra Media Utilities')
-        ->assertSee('Recent Downloads');
+        ->assertSee('Recent Downloads')
+        ->assertSee('Includes embedded HD Cover Art');
 });
 
 test('it validates required fields for download', function () {

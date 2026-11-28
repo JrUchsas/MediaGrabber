@@ -1,59 +1,173 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🎬 MediaGrabber
 
 <p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+  <strong>High-Performance Social Video &amp; Audio Downloader</strong><br>
+  Built with Laravel 12, yt-dlp, FFmpeg, Tailwind CSS, and Docker.
 </p>
 
-## About Laravel
+<p align="center">
+  <img src="https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 12">
+  <img src="https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.2+">
+  <img src="https://img.shields.io/badge/yt--dlp-Latest-red?style=for-the-badge&logo=youtube&logoColor=white" alt="yt-dlp">
+  <img src="https://img.shields.io/badge/FFmpeg-Muxing-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Ready">
+</p>
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🌟 Key Features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### 1. ⚡ Non-Blocking Asynchronous Background Pipeline
+- **Zero Server Stalls**: Download requests dispatch detached background Artisan workers (`php artisan app:process-download {id}`) immediately, whether served via `php artisan serve`, Apache, or PHP-FPM (`PHP_BINDIR` CLI resolution).
+- Multiple concurrent users and live progress polling remain responsive without blocking HTTP worker threads.
 
-## Learning Laravel
+### 2. 📊 Live Progress & Transfer Speed Tracker
+- Real-time percentage (`0%` → `100%`), live network speed (`MiB/s`), download stages (`initializing`, `downloading`, `transcoding`, `completed`), and monotonic progress protection that never slips backwards.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+### 3. 🛡️ YouTube 403 Bypass & JavaScript Challenge Solver
+- Injects native **Node.js** and **Deno** runtimes into the child execution `PATH` to solve YouTube's modern JavaScript `n-sig` challenge.
+- Multi-client fallback sequence (`web,web_embedded,android` for video and `web_creator,mweb,web,android` for audio).
+- Fresh session isolation (`--no-cache-dir`) prevents signature expiration across rapid back-to-back downloads.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 4. 🚀 IDM & Multi-Segment Download Manager Support
+- Direct binary file streaming with `Accept-Ranges: bytes` headers ensures Internet Download Manager (IDM), Free Download Manager (FDM), and browser download managers download smoothly without session expiration or probe disconnects.
+- Automated background garbage collection cleans temporary files older than 30 minutes.
 
-## Laravel Sponsors
+### 5. 🎚️ Multi-Resolution Video & High-Bitrate Audio
+- **Video (MP4)**: Best available or selectable resolutions (`1080p`, `720p`, `480p`, `360p`) with audio track muxing and embedded metadata via FFmpeg (`--embed-metadata`).
+- **Audio (MP3)**: Selectable bitrates up to 320kbps (`320k`, `256k`, `192k`, `128k`, `64k`) with automatic **HD Cover Art** embedding (`--embed-thumbnail` / `ID3v2 APIC`) and Artist/Title/Album ID3 metadata tags (`--embed-metadata`).
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 6. 🛠️ Extra Media Utilities
+- **HD Thumbnail Downloader**: One-click extraction of the highest-resolution cover image (`.JPG` / `.WebP`) with custom filename support.
+- **Subtitles & Captions Extractor**: Interactive language track selector for official and auto-generated captions, downloadable as `.SRT` or `.VTT`.
 
-### Premium Partners
+### 7. 🕒 Recent Downloads History Tray
+- **Format-Segregated Records**: Video and Audio downloads of the same media link are preserved as separate distinct entries.
+- **Category Filter Tabs**: Switch between **All**, **Videos**, and **Audios** with real-time counters.
+- **Metadata Cards**: Displays high-res thumbnail preview rectangle, platform badge (YouTube, TikTok, Instagram, Twitter/X, Facebook, Reddit, SoundCloud, Vimeo), duration timestamp, quality pill, and relative time (`Just now`, `5m ago`).
+- **One-Click Actions**: "Download Again" (prefills form and scrolls to top), "Copy URL" (with animated toast), and "Remove".
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+---
 
-## Contributing
+## 📋 System Requirements
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+| Dependency | Minimum Version | Notes |
+| :--- | :--- | :--- |
+| **PHP** | `^8.2` | With `pdo_sqlite`, `mbstring`, `xml`, `zip`, `bcmath`, `curl`, `fileinfo`, `openssl` |
+| **Composer** | `^2.0` | PHP dependency management |
+| **Node.js** or **Deno** | Node `^18.0` / Deno `^1.30` | Required for frontend asset builds & `yt-dlp` JavaScript `n-challenge` solving |
+| **yt-dlp** | Latest | Installed globally in `PATH`, WinGet Links, `/usr/local/bin`, or via `YT_DLP_PATH` |
+| **FFmpeg & FFprobe** | `^5.0` | Required for video/audio muxing, MP3 transcoding, and cover art embedding |
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 🚀 Quick Start Guide (Local)
 
-## Security Vulnerabilities
+### 1. Clone & Install Dependencies
+```bash
+git clone https://github.com/JrUchsas/MediaGrabber.git
+cd MediaGrabber
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+# Install PHP dependencies
+composer install
 
-## License
+# Install Frontend dependencies
+npm install
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 2. Environment & Database Configuration
+```bash
+cp .env.example .env
+php artisan key:generate
+
+# Create SQLite database (if needed) and run migrations for sessions/cache/jobs
+php artisan migrate
+```
+
+Ensure `yt-dlp` and `ffmpeg` are reachable in your system `PATH` (or WinGet / `/usr/local/bin`), or configure custom paths in `.env`:
+
+```env
+YT_DLP_PATH=/usr/local/bin/yt-dlp
+FFMPEG_PATH=/usr/bin
+```
+
+### 3. Build Assets & Start Server
+```bash
+# Build frontend assets
+npm run build
+
+# Start Laravel development server
+php artisan serve
+```
+
+> Or run the combined dev stack (server, queue listener, and Vite hot reload) with `composer run dev`.
+
+Visit [`http://127.0.0.1:8000`](http://127.0.0.1:8000) in your web browser.
+
+---
+
+## 🐳 Docker & Render Deployment
+
+MediaGrabber ships with a production multi-stage [`Dockerfile`](Dockerfile), startup script [`docker/start.sh`](docker/start.sh), and Render Blueprint [`render.yaml`](render.yaml) bundled with **PHP 8.2 + Apache**, **Node.js 22**, **FFmpeg**, **Python 3**, **yt-dlp**, and **SQLite**. Proxy headers are trusted via `$middleware->trustProxies(at: '*')` in `bootstrap/app.php`.
+
+### Run Locally with Docker
+```bash
+docker build -t mediagrabber .
+docker run --rm -p 10000:10000 -e APP_KEY="base64:$(openssl rand -base64 32)" mediagrabber
+```
+Then open [`http://localhost:10000`](http://localhost:10000).
+
+### Deploy on Render
+1. Push this repository to GitHub.
+2. In the Render Dashboard, create a **New Blueprint** (or **Web Service** using Docker) pointing to this repository.
+3. Render automatically reads [`render.yaml`](render.yaml), builds the `Dockerfile`, exposes port `10000`, and monitors `/up` for health checks.
+4. Set a persistent `APP_KEY` environment variable in Render's service settings (if omitted, `docker/start.sh` generates an ephemeral key on boot).
+
+---
+
+## 🏗️ Architecture & Request Flow
+
+```
+[ User Browser ]
+       │
+       ├─► 1. POST /info (AJAX Preview) ──────────► [ DownloaderController@info ] ──► (yt-dlp --dump-single-json)
+       │
+       ├─► 2. POST /download (Start Download) ─────► [ DownloaderController@download ]
+       │                                                      │
+       │                                                      ├─► Dispatches Detached Background Worker:
+       │                                                      │   `php artisan app:process-download {id}`
+       │                                                      ▼
+       ├─► 3. GET /progress/{id} (Polling) ───────► [ DownloaderController@progress ] ◄── [ Cache (download_progress_{id}) ]
+       │                                                                                             ▲
+       │                                                                                             │ (Streams live %)
+       │                                                                                             ▼
+       ├─► 4. GET /download/file/{id} ────────────► [ DownloaderController@file ] ◄────────── [ Temp Storage ]
+       │
+       ├─► 5. POST /download/thumbnail ───────────► [ DownloaderController@downloadThumbnail ]
+       │
+       └─► 6. POST /download/subtitles ───────────► [ DownloaderController@downloadSubtitles ]
+```
+
+---
+
+## 🧪 Testing & Code Quality
+
+MediaGrabber includes a **Pest** test suite covering UI rendering, validation, format restrictions, info fetching, background processing, progress caching, and range requests:
+
+```bash
+# Run tests
+php artisan test
+
+# Run tests in compact mode
+php artisan test --compact
+
+# Code styling via Laravel Pint
+vendor/bin/pint
+```
+
+---
+
+## 🔒 Legal Disclaimer
+
+MediaGrabber is developed strictly for educational, personal, and archival purposes. Please respect copyright laws and the terms of service of any third-party media platforms.

@@ -107,6 +107,8 @@ class ProcessDownloadCommand extends Command
                 $cmd[] = 'mp3';
                 $cmd[] = '--audio-quality';
                 $cmd[] = $audioQuality;
+                $cmd[] = '--embed-thumbnail';
+                $cmd[] = '--embed-metadata';
             } else {
                 $formatSelector = match ($resolution) {
                     '1080', 'best' => 'bestvideo[height<=1080]+bestaudio/best[height<=1080]/best',
@@ -121,6 +123,7 @@ class ProcessDownloadCommand extends Command
                 $cmd[] = $formatSelector;
                 $cmd[] = '--merge-output-format';
                 $cmd[] = 'mp4';
+                $cmd[] = '--embed-metadata';
             }
 
             $cmd[] = $url;
@@ -265,7 +268,7 @@ class ProcessDownloadCommand extends Command
                 'duration' => $metaDuration,
                 'uploader' => $metaUploader,
                 'platform' => $metaPlatform,
-                'file_url' => url("/download/file/{$downloadId}"),
+                'file_url' => route('downloader.file', ['downloadId' => $downloadId], false),
             ], 300);
 
             return self::SUCCESS;
@@ -352,19 +355,28 @@ class ProcessDownloadCommand extends Command
             return is_dir($customPath) ? $customPath : dirname($customPath);
         }
 
-        $userProfile = getenv('USERPROFILE') ?: ($_SERVER['USERPROFILE'] ?? null) ?: 'C:\\Users\\juchs';
-        $packagesDir = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Packages';
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $userProfile = getenv('USERPROFILE') ?: ($_SERVER['USERPROFILE'] ?? null) ?: 'C:\\Users\\juchs';
+            $packagesDir = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Packages';
 
-        if (File::isDirectory($packagesDir)) {
-            $ffmpegFiles = File::glob($packagesDir.'/**/bin/ffmpeg.exe');
-            if (! empty($ffmpegFiles)) {
-                return dirname($ffmpegFiles[0]);
+            if (File::isDirectory($packagesDir)) {
+                $ffmpegFiles = File::glob($packagesDir.'/**/bin/ffmpeg.exe');
+                if (! empty($ffmpegFiles)) {
+                    return dirname($ffmpegFiles[0]);
+                }
+            }
+
+            $linksDir = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Links';
+            if (file_exists($linksDir.'\\ffmpeg.exe')) {
+                return $linksDir;
             }
         }
 
-        $linksDir = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Links';
-        if (file_exists($linksDir.'\\ffmpeg.exe')) {
-            return $linksDir;
+        $unixPaths = ['/usr/local/bin', '/usr/bin', '/bin'];
+        foreach ($unixPaths as $path) {
+            if (file_exists($path.'/ffmpeg')) {
+                return $path;
+            }
         }
 
         return null;
@@ -379,17 +391,31 @@ class ProcessDownloadCommand extends Command
         $isWindows = DIRECTORY_SEPARATOR === '\\';
         $executable = $isWindows ? $binaryName.'.exe' : $binaryName;
 
-        $userProfile = getenv('USERPROFILE') ?: ($_SERVER['USERPROFILE'] ?? null) ?: 'C:\\Users\\juchs';
-        if ($userProfile) {
-            $wingetPath = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Links\\'.$executable;
-            if (file_exists($wingetPath)) {
-                return $wingetPath;
+        if ($isWindows) {
+            $userProfile = getenv('USERPROFILE') ?: ($_SERVER['USERPROFILE'] ?? null) ?: 'C:\\Users\\juchs';
+            if ($userProfile) {
+                $wingetPath = $userProfile.'\\AppData\\Local\\Microsoft\\WinGet\\Links\\'.$executable;
+                if (file_exists($wingetPath)) {
+                    return $wingetPath;
+                }
+            }
+
+            $directPath = 'C:\\Users\\juchs\\AppData\\Local\\Microsoft\\WinGet\\Links\\'.$executable;
+            if (file_exists($directPath)) {
+                return $directPath;
             }
         }
 
-        $directPath = 'C:\\Users\\juchs\\AppData\\Local\\Microsoft\\WinGet\\Links\\'.$executable;
-        if (file_exists($directPath)) {
-            return $directPath;
+        $unixPaths = [
+            '/usr/local/bin/'.$binaryName,
+            '/usr/bin/'.$binaryName,
+            '/bin/'.$binaryName,
+        ];
+
+        foreach ($unixPaths as $path) {
+            if (file_exists($path)) {
+                return $path;
+            }
         }
 
         return null;
