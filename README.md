@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>High-Performance Social Video &amp; Audio Downloader</strong><br>
-  Built with Laravel 12, yt-dlp, FFmpeg, Tailwind CSS, and Docker.
+  Built with Laravel 12, yt-dlp, FFmpeg, and Tailwind CSS.
 </p>
 
 <p align="center">
@@ -11,7 +11,6 @@
   <img src="https://img.shields.io/badge/yt--dlp-Latest-red?style=for-the-badge&logo=youtube&logoColor=white" alt="yt-dlp">
   <img src="https://img.shields.io/badge/FFmpeg-Muxing-007808?style=for-the-badge&logo=ffmpeg&logoColor=white" alt="FFmpeg">
   <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" alt="Tailwind CSS">
-  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker Ready">
 </p>
 
 ---
@@ -19,16 +18,15 @@
 ## 🌟 Key Features
 
 ### 1. ⚡ Non-Blocking Asynchronous Background Pipeline
-- **Zero Server Stalls**: Download requests dispatch detached background Artisan workers (`php artisan app:process-download {id}`) immediately, whether served via `php artisan serve`, Apache, or PHP-FPM (`PHP_BINDIR` CLI resolution).
+- **Zero Server Stalls**: Download requests dispatch detached background Artisan workers (`php artisan app:process-download {id}`) immediately.
 - Multiple concurrent users and live progress polling remain responsive without blocking HTTP worker threads.
 
 ### 2. 📊 Live Progress & Transfer Speed Tracker
 - Real-time percentage (`0%` → `100%`), live network speed (`MiB/s`), download stages (`initializing`, `downloading`, `transcoding`, `completed`), and monotonic progress protection that never slips backwards.
 
-### 3. 🛡️ YouTube 403 Bypass, Cookies & JavaScript Challenge Solver
+### 3. 🛡️ YouTube 403 Bypass & JavaScript Challenge Solver
 - Injects native **Node.js** and **Deno** runtimes into the child execution `PATH` to solve YouTube's modern JavaScript `n-sig` challenge.
-- Multi-client fallback sequence (`web,web_embedded,android` for video and `web_creator,mweb,web,android` for audio) when running unauthenticated, and automatic cookie-compatible client selection when cookies are configured.
-- Optional **cookies** (`YT_DLP_COOKIES_B64`, `YT_DLP_COOKIES`, `YT_DLP_COOKIES_PATH`) and **proxy** (`YT_DLP_PROXY`) support via `App\Support\YtDlpOptions` to handle cloud/datacenter IP bot checks.
+- Multi-client fallback sequence (`web,web_embedded,android` for video and `web_creator,mweb,web,android` for audio).
 - Fresh session isolation (`--no-cache-dir`) prevents signature expiration across rapid back-to-back downloads.
 
 ### 4. 🚀 IDM & Multi-Segment Download Manager Support
@@ -105,44 +103,6 @@ php artisan serve
 > Or run the combined dev stack (server, queue listener, and Vite hot reload) with `composer run dev`.
 
 Visit [`http://127.0.0.1:8000`](http://127.0.0.1:8000) in your web browser.
-
----
-
-## 🐳 Docker & Render Deployment
-
-MediaGrabber ships with a production multi-stage [`Dockerfile`](Dockerfile), startup script [`docker/start.sh`](docker/start.sh), and Render Blueprint [`render.yaml`](render.yaml) bundled with **PHP 8.2 + Apache**, **Node.js 22**, **FFmpeg**, **Python 3**, **yt-dlp**, and **SQLite**. Proxy headers are trusted via `$middleware->trustProxies(at: '*')` in `bootstrap/app.php`.
-
-### Run Locally with Docker
-```bash
-docker build -t mediagrabber .
-docker run --rm -p 10000:10000 -e APP_KEY="base64:$(openssl rand -base64 32)" mediagrabber
-```
-Then open [`http://localhost:10000`](http://localhost:10000).
-
-### Deploy on Render
-1. Push this repository to GitHub.
-2. In the Render Dashboard, create a **New → Blueprint** (or **New → Web Service** using **Docker** on the **Free** plan) pointing to this repository.
-3. Render reads [`render.yaml`](render.yaml), builds the `Dockerfile`, exposes port `10000`, and monitors `/up` for health checks (no external database service is required; SQLite runs inside the container).
-4. Set a persistent `APP_KEY` environment variable in Render's service settings (generate with `php artisan key:generate --show`; if omitted, `docker/start.sh` generates an ephemeral key on boot).
-5. *(Required for YouTube on cloud IPs)* Cloud/datacenter IPs (including Render) are commonly flagged by YouTube's `"Sign in to confirm you're not a bot"` check. To authenticate `yt-dlp` on Render:
-   - Export `cookies.txt` from a **secondary/throwaway** Google account (do not use your main account).
-   - Base64-encode it:
-     - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt"))`
-     - macOS/Linux: `base64 -w 0 cookies.txt`
-   - Set `YT_DLP_COOKIES_B64` in Render's **Environment** variables (or configure `YT_DLP_PROXY` if routing through a residential proxy).
-
-### Environment Variables Reference
-
-| Variable | Purpose | Default / Example |
-| :--- | :--- | :--- |
-| `APP_KEY` | Laravel encryption key | `base64:...` |
-| `APP_URL` | Public site URL | `https://your-app.onrender.com` |
-| `YT_DLP_PATH` | Path to `yt-dlp` binary | `/usr/local/bin/yt-dlp` |
-| `FFMPEG_PATH` | Directory containing `ffmpeg` & `ffprobe` | `/usr/bin` |
-| `YT_DLP_COOKIES_B64` | Base64-encoded Netscape `cookies.txt` | *(optional)* |
-| `YT_DLP_COOKIES` | Inline `cookies.txt` content | *(optional)* |
-| `YT_DLP_COOKIES_PATH` | Local path to a `cookies.txt` file | *(optional)* |
-| `YT_DLP_PROXY` | HTTP/SOCKS5 proxy URL for `yt-dlp` | *(optional)* |
 
 ---
 

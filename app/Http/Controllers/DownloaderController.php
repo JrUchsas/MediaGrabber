@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Support\YtDlpOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,18 +46,13 @@ class DownloaderController extends Controller
                 '--no-playlist',
                 '--skip-download',
                 '--no-warnings',
+                '--extractor-args',
+                'youtube:player_client=web_embedded,android',
+                $url,
             ];
 
-            if (! YtDlpOptions::hasCookies()) {
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
-            }
-
-            array_push($cmd, ...YtDlpOptions::extraArguments());
-            $cmd[] = $url;
-
             $process = new Process($cmd);
-            $process->setTimeout(90);
+            $process->setTimeout(30);
             $process->run();
 
             if (! $process->isSuccessful()) {
@@ -207,7 +201,7 @@ class DownloaderController extends Controller
         // Spawn detached background worker process
         $artisanPath = base_path('artisan');
         $isWindows = DIRECTORY_SEPARATOR === '\\';
-        $phpBinary = $this->resolvePhpCliBinary();
+        $phpBinary = (defined('PHP_BINARY') && PHP_BINARY && file_exists(PHP_BINARY)) ? PHP_BINARY : 'php';
 
         if ($isWindows) {
             $cmd = sprintf('start "" /B "%s" "%s" app:process-download %s', $phpBinary, $artisanPath, escapeshellarg($downloadId));
@@ -301,15 +295,9 @@ class DownloaderController extends Controller
                 '--convert-thumbnails', 'jpg',
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
+                '--extractor-args', 'youtube:player_client=web_embedded,android',
+                $url,
             ];
-
-            if (! YtDlpOptions::hasCookies()) {
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
-            }
-
-            array_push($cmd, ...YtDlpOptions::extraArguments());
-            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
@@ -317,7 +305,7 @@ class DownloaderController extends Controller
             }
 
             $process = new Process($cmd);
-            $process->setTimeout(90);
+            $process->setTimeout(30);
             $process->run();
 
             $files = File::files($tempPath);
@@ -397,15 +385,9 @@ class DownloaderController extends Controller
                 '--convert-subs', $subFormat,
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
+                '--extractor-args', 'youtube:player_client=web_embedded,android',
+                $url,
             ];
-
-            if (! YtDlpOptions::hasCookies()) {
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
-            }
-
-            array_push($cmd, ...YtDlpOptions::extraArguments());
-            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
@@ -413,7 +395,7 @@ class DownloaderController extends Controller
             }
 
             $process = new Process($cmd);
-            $process->setTimeout(90);
+            $process->setTimeout(30);
             $process->run();
 
             $files = File::files($tempPath);
@@ -552,26 +534,6 @@ class DownloaderController extends Controller
         }
 
         return $url;
-    }
-
-    /**
-     * Resolve the PHP CLI executable path even when serving via Apache or PHP-FPM.
-     */
-    protected function resolvePhpCliBinary(): string
-    {
-        if (PHP_SAPI === 'cli' && defined('PHP_BINARY') && PHP_BINARY && file_exists(PHP_BINARY)) {
-            return PHP_BINARY;
-        }
-
-        if (defined('PHP_BINDIR') && PHP_BINDIR) {
-            $cliName = DIRECTORY_SEPARATOR === '\\' ? 'php.exe' : 'php';
-            $candidate = PHP_BINDIR.DIRECTORY_SEPARATOR.$cliName;
-            if (file_exists($candidate)) {
-                return $candidate;
-            }
-        }
-
-        return 'php';
     }
 
     /**
