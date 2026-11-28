@@ -58,7 +58,7 @@ class DownloaderController extends Controller
             $cmd[] = $url;
 
             $process = new Process($cmd);
-            $process->setTimeout(30);
+            $process->setTimeout(90);
             $process->run();
 
             if (! $process->isSuccessful()) {
@@ -317,7 +317,7 @@ class DownloaderController extends Controller
             }
 
             $process = new Process($cmd);
-            $process->setTimeout(30);
+            $process->setTimeout(90);
             $process->run();
 
             $files = File::files($tempPath);
@@ -413,7 +413,7 @@ class DownloaderController extends Controller
             }
 
             $process = new Process($cmd);
-            $process->setTimeout(30);
+            $process->setTimeout(90);
             $process->run();
 
             $files = File::files($tempPath);
