@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\YtDlpOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,10 +47,15 @@ class DownloaderController extends Controller
                 '--no-playlist',
                 '--skip-download',
                 '--no-warnings',
-                '--extractor-args',
-                'youtube:player_client=web_embedded,android',
-                $url,
             ];
+
+            if (! YtDlpOptions::hasCookies()) {
+                $cmd[] = '--extractor-args';
+                $cmd[] = 'youtube:player_client=web_embedded,android';
+            }
+
+            array_push($cmd, ...YtDlpOptions::extraArguments());
+            $cmd[] = $url;
 
             $process = new Process($cmd);
             $process->setTimeout(30);
@@ -295,9 +301,15 @@ class DownloaderController extends Controller
                 '--convert-thumbnails', 'jpg',
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
-                '--extractor-args', 'youtube:player_client=web_embedded,android',
-                $url,
             ];
+
+            if (! YtDlpOptions::hasCookies()) {
+                $cmd[] = '--extractor-args';
+                $cmd[] = 'youtube:player_client=web_embedded,android';
+            }
+
+            array_push($cmd, ...YtDlpOptions::extraArguments());
+            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
@@ -385,9 +397,15 @@ class DownloaderController extends Controller
                 '--convert-subs', $subFormat,
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
-                '--extractor-args', 'youtube:player_client=web_embedded,android',
-                $url,
             ];
+
+            if (! YtDlpOptions::hasCookies()) {
+                $cmd[] = '--extractor-args';
+                $cmd[] = 'youtube:player_client=web_embedded,android';
+            }
+
+            array_push($cmd, ...YtDlpOptions::extraArguments());
+            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';

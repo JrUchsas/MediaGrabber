@@ -142,6 +142,13 @@
                         </svg>
                         <span>Please paste a link first!</span>
                     </p>
+                    <!-- Preview Error Message -->
+                    <div id="previewErrorMsg" class="hidden mt-2 rounded-xl bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-300 flex items-start gap-2">
+                        <svg class="w-4 h-4 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span id="previewErrorText" class="break-words"></span>
+                    </div>
                 </div>
 
                 <!-- Interactive Media Preview Card (Feature 1 & Feature 4 Utilities) -->
@@ -516,6 +523,8 @@
 
         const urlInput = document.getElementById('url');
         const urlWarningMsg = document.getElementById('urlWarningMsg');
+        const previewErrorMsg = document.getElementById('previewErrorMsg');
+        const previewErrorText = document.getElementById('previewErrorText');
         const fetchInfoBtn = document.getElementById('fetchInfoBtn');
         const clearLinkBtn = document.getElementById('clearLinkBtn');
         const fetchIcon = document.getElementById('fetchIcon');
@@ -595,6 +604,8 @@
 
             // Clear warning
             urlWarningMsg.classList.add('hidden');
+            previewErrorMsg.classList.add('hidden');
+            previewErrorText.textContent = '';
             urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
 
             fetchInfoBtn.disabled = true;
@@ -668,9 +679,14 @@
                     // Hide "Preview Info" button and show "Change / Clear Link"
                     fetchInfoBtn.classList.add('hidden');
                     clearLinkBtn.classList.remove('hidden');
+                } else {
+                    previewErrorText.textContent = result?.message || 'Unable to preview media from this link.';
+                    previewErrorMsg.classList.remove('hidden');
                 }
             } catch (err) {
                 console.error('Failed to preview media info:', err);
+                previewErrorText.textContent = 'Unable to preview media info. Please try again.';
+                previewErrorMsg.classList.remove('hidden');
             } finally {
                 fetchInfoBtn.disabled = false;
                 fetchIcon.classList.remove('hidden');
@@ -684,6 +700,7 @@
         // If user types or pastes, clear warning message
         urlInput.addEventListener('input', () => {
             urlWarningMsg.classList.add('hidden');
+            previewErrorMsg.classList.add('hidden');
             urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
             if (previewCard.classList.contains('hidden')) {
                 fetchInfoBtn.classList.remove('hidden');

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\YtDlpOptions;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -100,8 +101,10 @@ class ProcessDownloadCommand extends Command
                     default => '320K',
                 };
 
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
+                if (! YtDlpOptions::hasCookies()) {
+                    $cmd[] = '--extractor-args';
+                    $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
+                }
                 $cmd[] = '-x';
                 $cmd[] = '--audio-format';
                 $cmd[] = 'mp3';
@@ -117,8 +120,10 @@ class ProcessDownloadCommand extends Command
                     '360' => 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',
                 };
 
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web,web_embedded,android';
+                if (! YtDlpOptions::hasCookies()) {
+                    $cmd[] = '--extractor-args';
+                    $cmd[] = 'youtube:player_client=web,web_embedded,android';
+                }
                 $cmd[] = '-f';
                 $cmd[] = $formatSelector;
                 $cmd[] = '--merge-output-format';
@@ -126,6 +131,7 @@ class ProcessDownloadCommand extends Command
                 $cmd[] = '--embed-metadata';
             }
 
+            array_push($cmd, ...YtDlpOptions::extraArguments());
             $cmd[] = $url;
 
             Cache::put("download_progress_{$downloadId}", [

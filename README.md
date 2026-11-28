@@ -25,9 +25,10 @@
 ### 2. 📊 Live Progress & Transfer Speed Tracker
 - Real-time percentage (`0%` → `100%`), live network speed (`MiB/s`), download stages (`initializing`, `downloading`, `transcoding`, `completed`), and monotonic progress protection that never slips backwards.
 
-### 3. 🛡️ YouTube 403 Bypass & JavaScript Challenge Solver
+### 3. 🛡️ YouTube 403 Bypass, Cookies & JavaScript Challenge Solver
 - Injects native **Node.js** and **Deno** runtimes into the child execution `PATH` to solve YouTube's modern JavaScript `n-sig` challenge.
-- Multi-client fallback sequence (`web,web_embedded,android` for video and `web_creator,mweb,web,android` for audio).
+- Multi-client fallback sequence (`web,web_embedded,android` for video and `web_creator,mweb,web,android` for audio) when running unauthenticated, and automatic cookie-compatible client selection when cookies are configured.
+- Optional **cookies** (`YT_DLP_COOKIES_B64`, `YT_DLP_COOKIES`, `YT_DLP_COOKIES_PATH`) and **proxy** (`YT_DLP_PROXY`) support via `App\Support\YtDlpOptions` to handle cloud/datacenter IP bot checks.
 - Fresh session isolation (`--no-cache-dir`) prevents signature expiration across rapid back-to-back downloads.
 
 ### 4. 🚀 IDM & Multi-Segment Download Manager Support
@@ -120,9 +121,28 @@ Then open [`http://localhost:10000`](http://localhost:10000).
 
 ### Deploy on Render
 1. Push this repository to GitHub.
-2. In the Render Dashboard, create a **New Blueprint** (or **Web Service** using Docker) pointing to this repository.
-3. Render automatically reads [`render.yaml`](render.yaml), builds the `Dockerfile`, exposes port `10000`, and monitors `/up` for health checks.
-4. Set a persistent `APP_KEY` environment variable in Render's service settings (if omitted, `docker/start.sh` generates an ephemeral key on boot).
+2. In the Render Dashboard, create a **New → Blueprint** (or **New → Web Service** using **Docker** on the **Free** plan) pointing to this repository.
+3. Render reads [`render.yaml`](render.yaml), builds the `Dockerfile`, exposes port `10000`, and monitors `/up` for health checks (no external database service is required; SQLite runs inside the container).
+4. Set a persistent `APP_KEY` environment variable in Render's service settings (generate with `php artisan key:generate --show`; if omitted, `docker/start.sh` generates an ephemeral key on boot).
+5. *(Required for YouTube on cloud IPs)* Cloud/datacenter IPs (including Render) are commonly flagged by YouTube's `"Sign in to confirm you're not a bot"` check. To authenticate `yt-dlp` on Render:
+   - Export `cookies.txt` from a **secondary/throwaway** Google account (do not use your main account).
+   - Base64-encode it:
+     - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cookies.txt"))`
+     - macOS/Linux: `base64 -w 0 cookies.txt`
+   - Set `YT_DLP_COOKIES_B64` in Render's **Environment** variables (or configure `YT_DLP_PROXY` if routing through a residential proxy).
+
+### Environment Variables Reference
+
+| Variable | Purpose | Default / Example |
+| :--- | :--- | :--- |
+| `APP_KEY` | Laravel encryption key | `base64:...` |
+| `APP_URL` | Public site URL | `https://your-app.onrender.com` |
+| `YT_DLP_PATH` | Path to `yt-dlp` binary | `/usr/local/bin/yt-dlp` |
+| `FFMPEG_PATH` | Directory containing `ffmpeg` & `ffprobe` | `/usr/bin` |
+| `YT_DLP_COOKIES_B64` | Base64-encoded Netscape `cookies.txt` | *(optional)* |
+| `YT_DLP_COOKIES` | Inline `cookies.txt` content | *(optional)* |
+| `YT_DLP_COOKIES_PATH` | Local path to a `cookies.txt` file | *(optional)* |
+| `YT_DLP_PROXY` | HTTP/SOCKS5 proxy URL for `yt-dlp` | *(optional)* |
 
 ---
 
