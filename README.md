@@ -61,7 +61,7 @@
 
 ---
 
-## 🚀 Quick Start Guide (Local)
+## 🚀 Quick Start Guide
 
 ### 1. Clone & Install Dependencies
 ```bash
@@ -84,11 +84,18 @@ php artisan key:generate
 php artisan migrate
 ```
 
-Ensure `yt-dlp` and `ffmpeg` are reachable in your system `PATH` (or WinGet / `/usr/local/bin`), or configure custom paths in `.env`:
+> **Shortcut:** You can also run `composer run setup` to install dependencies, copy `.env`, generate `APP_KEY`, run migrations, and build frontend assets in one command.
+
+Ensure `yt-dlp` and `ffmpeg` are reachable in your system `PATH` (or Windows WinGet / `/usr/local/bin`), or configure custom paths in `.env`:
 
 ```env
-YT_DLP_PATH=/usr/local/bin/yt-dlp
-FFMPEG_PATH=/usr/bin
+# Windows example
+YT_DLP_PATH=C:\Users\<username>\AppData\Local\Microsoft\WinGet\Links\yt-dlp.exe
+FFMPEG_PATH=C:\Users\<username>\AppData\Local\Microsoft\WinGet\Links
+
+# Linux / macOS example
+# YT_DLP_PATH=/usr/local/bin/yt-dlp
+# FFMPEG_PATH=/usr/bin
 ```
 
 ### 3. Build Assets & Start Server
