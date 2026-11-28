@@ -26,6 +26,25 @@ Thumbs.db
 # Agent & AI generated files
 .agents/
 .ai/
+.claude/
+.codex/
+.cursor/
+.gemini/
+.opencode/
+.planning/
+.windsurf/
 AGENTS.md
+CLAUDE.md
+GEMINI.md
+boost.json
+.mcp.json
 scratch*
 test_*.php
+
+# Local binaries & temp artifacts
+*.bak
+*.tmp
+yt-dlp.exe
+ffmpeg.exe
+ffprobe.exe
+
