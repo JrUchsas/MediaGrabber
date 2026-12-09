@@ -30,12 +30,15 @@ Thumbs.db
 .codex/
 .cursor/
 .gemini/
+.impeccable/
 .opencode/
 .planning/
 .windsurf/
 AGENTS.md
 CLAUDE.md
+DESIGN.md
 GEMINI.md
+PRODUCT.md
 boost.json
 .mcp.json
 scratch*

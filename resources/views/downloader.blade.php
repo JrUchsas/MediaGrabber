@@ -4,79 +4,1184 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Universal Social Media Downloader</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>MediaGrabber — Social Video &amp; Audio Downloader</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        :root {
+            --bg-canvas: #0B0D11;
+            --bg-surface: #12151B;
+            --bg-surface-hover: #171B23;
+            --bg-inset: #090B0E;
+            --border-subtle: #222732;
+            --border-strong: #2F3746;
+            --text-primary: #F3F5F8;
+            --text-secondary: #A1AAB8;
+            --text-muted: #7C8596;
+            --accent: #2563EB;
+            --accent-hover: #1D4ED8;
+            --accent-tint: rgba(37, 99, 235, 0.14);
+            --accent-border: rgba(59, 130, 246, 0.6);
+            --success: #10B981;
+            --success-tint: rgba(16, 185, 129, 0.12);
+            --warning: #F59E0B;
+            --warning-tint: rgba(245, 158, 11, 0.12);
+            --danger: #EF4444;
+            --danger-tint: rgba(239, 68, 68, 0.12);
+            --radius-lg: 14px;
+            --radius-md: 10px;
+            --radius-sm: 8px;
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scrollbar-color: #2F3746 #0B0D11;
+            scrollbar-width: thin;
+        }
+
+        body {
+            font-family: 'Public Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::selection {
+            background: #2563EB;
+            color: #FFFFFF;
+        }
+
+        :focus-visible {
+            outline: 2px solid #3B82F6;
+            outline-offset: 2px;
+        }
+
+        .mono, .tabular {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .animate-spin {
+            animation: spin 0.9s linear infinite;
+        }
+
+        /* Header */
+        .app-header {
+            border-bottom: 1px solid var(--border-subtle);
+            background: rgba(11, 13, 17, 0.92);
+            backdrop-filter: blur(8px);
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 20px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: var(--accent);
+            color: #FFFFFF;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: var(--text-primary);
+            display: block;
+            line-height: 1.2;
+        }
+
+        .brand-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--success);
+            flex-shrink: 0;
+        }
+
+        /* Main Container */
+        .main-container {
+            width: 100%;
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 36px 20px 56px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 28px;
+        }
+
+        .hero {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--text-primary);
+            line-height: 1.15;
+        }
+
+        .hero p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            max-width: 52ch;
+        }
+
+        .platform-strip {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .platform-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .p-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 999px;
+        }
+
+        /* Primary Workbench Card */
+        .workbench {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .field-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            gap: 12px;
+        }
+
+        .field-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            letter-spacing: 0.01em;
+        }
+
+        .field-hint {
+            font-weight: 400;
+            color: var(--text-muted);
+        }
+
+        .link-action {
+            background: none;
+            border: none;
+            color: #60A5FA;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: color 150ms ease;
+        }
+
+        .link-action:hover {
+            color: #93C5FD;
+        }
+
+        .url-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-wrap {
+            position: relative;
+            flex: 1;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        .text-input, .select-input {
+            width: 100%;
+            height: 44px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            caret-color: #3B82F6;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+
+        .text-input {
+            padding: 0 14px 0 40px;
+        }
+
+        .text-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .text-input:hover, .select-input:hover {
+            border-color: #3E485C;
+        }
+
+        .text-input:focus, .select-input:focus {
+            outline: none;
+            border-color: #3B82F6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+        }
+
+        .text-input.has-warning {
+            border-color: var(--warning);
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        }
+
+        .select-wrap {
+            position: relative;
+        }
+
+        .select-input {
+            padding: 0 36px 0 14px;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        .select-chevron {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        .btn-secondary {
+            height: 44px;
+            padding: 0 16px;
+            border-radius: var(--radius-md);
+            background: #1B2029;
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 150ms ease, border-color 150ms ease;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #232A36;
+            border-color: #465066;
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Inline Notices & Errors */
+        .inline-notice {
+            margin-top: 8px;
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .inline-notice.is-warning {
+            background: var(--warning-tint);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #FCD34D;
+        }
+
+        .inline-notice.is-error {
+            background: var(--danger-tint);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #FCA5A5;
+        }
+
+        .error-alert-box {
+            border-radius: var(--radius-md);
+            background: var(--danger-tint);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 14px 16px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #FCA5A5;
+            font-size: 13px;
+        }
+
+        .error-alert-box strong {
+            display: block;
+            color: #FECACA;
+            font-weight: 600;
+        }
+
+        .error-alert-box ul {
+            margin-top: 4px;
+            padding-left: 16px;
+            font-size: 12px;
+        }
+
+        /* Preview Card */
+        .preview-card {
+            background: var(--bg-inset);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .preview-top {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .thumb-frame {
+            width: 216px;
+            aspect-ratio: 16 / 9;
+            border-radius: var(--radius-sm);
+            background: #141923;
+            border: 1px solid var(--border-subtle);
+            padding: 8px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .thumb-frame img,
+        .thumb-frame svg {
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .duration-badge {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: rgba(9, 11, 14, 0.92);
+            color: #FFFFFF;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .meta-col {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .meta-badges {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .platform-badge {
+            padding: 2px 8px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--accent-tint);
+            color: #93C5FD;
+            border: 1px solid var(--accent-border);
+        }
+
+        .uploader-text {
+            font-size: 12px;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .media-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .res-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .res-chip {
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-strong);
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+        }
+
+        .res-chip:hover {
+            border-color: #3B82F6;
+            color: var(--text-primary);
+        }
+
+        .res-chip.is-selected {
+            background: var(--accent-tint);
+            border-color: var(--accent-border);
+            color: #93C5FD;
+        }
+
+        .utilities-bar {
+            border-top: 1px solid var(--border-subtle);
+            padding-top: 14px;
+            display: grid;
+            grid-template-columns: 1fr 1.35fr;
+            gap: 12px;
+        }
+
+        .utility-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .utility-btn {
+            width: 100%;
+            min-width: 0;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            color: var(--text-primary);
+            font-family: inherit;
+            cursor: pointer;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+
+        .utility-btn:hover {
+            border-color: var(--border-strong);
+            background: var(--bg-surface-hover);
+        }
+
+        .utility-sub-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .select-compact {
+            height: 34px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 12px;
+            padding: 0 8px;
+            cursor: pointer;
+        }
+
+        .btn-utility-sm {
+            height: 34px;
+            padding: 0 12px;
+            border-radius: 6px;
+            background: #1E293B;
+            border: 1px solid #334155;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 150ms ease;
+        }
+
+        .btn-utility-sm:hover {
+            background: #283548;
+        }
+
+        /* Format Cards & Settings Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .format-option {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            cursor: pointer;
+            transition: border-color 150ms ease, background-color 150ms ease;
+        }
+
+        .format-option:hover {
+            border-color: var(--border-strong);
+        }
+
+        .format-option:has(:checked) {
+            border-color: var(--accent-border);
+            background: var(--accent-tint);
+        }
+
+        .format-option input {
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .format-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: block;
+        }
+
+        .format-desc {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .id3-note {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #34D399;
+        }
+
+        /* Live Progress Panel */
+        .progress-card {
+            background: var(--bg-inset);
+            border: 1px solid var(--accent-border);
+            border-radius: var(--radius-md);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .progress-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .progress-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #60A5FA;
+            flex-shrink: 0;
+        }
+
+        .status-indicator.is-done {
+            background: var(--success);
+        }
+
+        .status-indicator.is-error {
+            background: var(--danger);
+        }
+
+        .progress-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #1B2029;
+            overflow: hidden;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent);
+            transition: width 220ms ease-out, background-color 150ms ease;
+        }
+
+        .progress-fill.is-done {
+            background: var(--success);
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Primary Submit Button */
+        .btn-primary {
+            width: 100%;
+            height: 46px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--accent);
+            color: #FFFFFF;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+            transition: background-color 150ms ease, transform 100ms ease, opacity 150ms ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.992);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+
+        /* Recent Downloads Tray */
+        .history-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .history-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+
+        .history-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-title-row h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .count-badge {
+            padding: 1px 8px;
+            border-radius: 999px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-strong);
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-tab {
+            padding: 5px 11px;
+            border-radius: 7px;
+            border: 1px solid var(--border-subtle);
+            background: var(--bg-inset);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+        }
+
+        .filter-tab:hover {
+            color: var(--text-primary);
+            border-color: var(--border-strong);
+        }
+
+        .filter-tab.is-active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: none;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+        }
+
+        .clear-btn:hover {
+            color: #FCA5A5;
+            background: var(--danger-tint);
+            border-color: rgba(239, 68, 68, 0.3);
+        }
+
+        .clear-confirm-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .history-item {
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            display: flex;
+            gap: 12px;
+            transition: border-color 150ms ease;
+        }
+
+        .history-item:hover {
+            border-color: var(--border-strong);
+        }
+
+        .history-thumb {
+            width: 108px;
+            height: 68px;
+            border-radius: 6px;
+            background: #141923;
+            border: 1px solid var(--border-subtle);
+            padding: 4px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .history-thumb img,
+        .history-thumb svg {
+            width: 100%;
+            height: 100%;
+            border-radius: 3px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .history-body {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .history-item-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            line-height: 1.3;
+        }
+
+        .history-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .quality-pill {
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            background: var(--accent-tint);
+            color: #93C5FD;
+        }
+
+        .quality-pill.is-audio {
+            background: var(--success-tint);
+            color: #6EE7B7;
+        }
+
+        .history-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 12px;
+            padding-top: 6px;
+            border-top: 1px solid #181C24;
+        }
+
+        .hist-action-btn {
+            background: none;
+            border: none;
+            padding: 2px 0;
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: color 150ms ease;
+        }
+
+        .hist-action-btn.is-primary {
+            color: #60A5FA;
+        }
+
+        .hist-action-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .hist-remove-btn {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 2px;
+            display: flex;
+            transition: color 150ms ease;
+        }
+
+        .hist-remove-btn:hover {
+            color: #FCA5A5;
+        }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .empty-state span {
+            font-size: 12px;
+            color: var(--text-muted);
+            max-width: 38ch;
+        }
+
+        /* Footer */
+        .app-footer {
+            border-top: 1px solid var(--border-subtle);
+            padding: 18px 20px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #171B23;
+            border: 1px solid var(--border-strong);
+            color: var(--text-primary);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transform: translateY(16px);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 180ms ease, opacity 180ms ease;
+            z-index: 70;
+        }
+
+        .toast.is-visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 680px) {
+            .header-inner {
+                height: 50px;
+                padding: 0 14px;
+            }
+            .main-container {
+                padding: 16px 14px 36px;
+                gap: 16px;
+            }
+            .hero {
+                gap: 6px;
+            }
+            .hero h1 {
+                font-size: 24px;
+            }
+            .hero p {
+                font-size: 13px;
+            }
+            .platform-tag {
+                padding: 3px 8px;
+                font-size: 11px;
+            }
+            .workbench, .history-panel {
+                padding: 14px;
+            }
+            .form-stack {
+                gap: 12px;
+            }
+            .format-option {
+                padding: 10px 12px;
+            }
+            .url-row, .preview-top, .history-head {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .grid-2, .utilities-bar, .history-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .thumb-frame {
+                width: 100%;
+            }
+            .header-meta {
+                display: none;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-indigo-500 selection:text-white">
-
-    <!-- Header / Navbar -->
-    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
-                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+<body>
+    <!-- Header -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 20h14" />
                     </svg>
                 </div>
                 <div>
-                    <span class="text-lg font-bold tracking-tight text-white block leading-tight">MediaGrabber</span>
-                    <span class="text-xs text-slate-400">Social Video &amp; Audio Downloader</span>
+                    <span class="brand-title">MediaGrabber</span>
+                    <span class="brand-subtitle">Social Video &amp; Audio Downloader</span>
                 </div>
+            </div>
+            <div class="header-meta">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span>Personal &amp; Archival Utility</span>
             </div>
         </div>
     </header>
 
     <!-- Main Content -->
-    <main class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-12">
-        <div class="text-center space-y-3 mb-8 sm:mb-10">
-            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
-                Download Any Video or Audio
-            </h1>
-            <p class="text-slate-400 text-sm sm:text-base max-w-lg mx-auto">
-                Paste any link from YouTube, TikTok, Twitter/X, Instagram, Facebook, or Reddit to preview, customize, and download.
-            </p>
-            
-            <!-- Supported Platform Tags -->
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-2 text-xs font-medium text-slate-400">
-                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-red-500"></span> YouTube
-                </span>
-                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-pink-500"></span> TikTok
-                </span>
-                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-sky-500"></span> Twitter / X
-                </span>
-                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-purple-500"></span> Instagram
-                </span>
-                <span class="px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-1.5 shadow-sm">
-                    <span class="w-2 h-2 rounded-full bg-blue-500"></span> Facebook
-                </span>
+    <main class="main-container">
+        <section class="hero">
+            <h1>Download Any Video or Audio</h1>
+            <p>Paste any link from YouTube, TikTok, Twitter/X, Instagram, Facebook, or Reddit to preview, customize, and download.</p>
+            <div class="platform-strip" aria-label="Supported platforms">
+                <span class="platform-tag"><span class="p-dot" style="background:#EF4444"></span>YouTube</span>
+                <span class="platform-tag"><span class="p-dot" style="background:#EC4899"></span>TikTok</span>
+                <span class="platform-tag"><span class="p-dot" style="background:#38BDF8"></span>Twitter / X</span>
+                <span class="platform-tag"><span class="p-dot" style="background:#F472B6"></span>Instagram</span>
+                <span class="platform-tag"><span class="p-dot" style="background:#3B82F6"></span>Facebook</span>
+                <span class="platform-tag"><span class="p-dot" style="background:#F97316"></span>Reddit</span>
             </div>
-        </div>
+        </section>
 
-        <!-- Download Card -->
-        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-black/60 relative overflow-hidden space-y-6">
-            <div class="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -bottom-24 -left-24 w-48 h-48 bg-violet-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <!-- Error Alert -->
+        <!-- Download Workbench Card -->
+        <section class="workbench" aria-label="Downloader workbench">
             @if ($errors->any())
-                <div class="rounded-2xl bg-red-500/10 border border-red-500/30 p-4 flex items-start space-x-3 text-red-300 text-sm">
-                    <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                <div class="error-alert-box" role="alert">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F87171" stroke-width="2" style="flex-shrink:0;margin-top:2px">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 8v4" />
+                        <path d="M12 16h.01" />
                     </svg>
-                    <div class="flex-1">
-                        <strong class="font-semibold block text-red-200">Unable to process download</strong>
-                        <ul class="list-disc list-inside mt-1 space-y-0.5 text-xs text-red-300/90">
+                    <div>
+                        <strong>Unable to process download</strong>
+                        <ul>
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -85,29 +1190,24 @@
                 </div>
             @endif
 
-            <!-- Form -->
-            <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" target="download_iframe" autocomplete="off" class="space-y-6 relative">
+            <form id="downloadForm" action="{{ route('downloader.process') }}" method="POST" target="download_iframe" autocomplete="off" novalidate class="form-stack">
                 @csrf
                 <input type="hidden" name="download_id" id="download_id" value="">
 
-                <!-- URL Input Field & Fetch Button Container -->
+                <!-- URL Input Field & Fetch Button -->
                 <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <label for="url" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
-                            Media URL
-                        </label>
-                        <!-- Change link button when preview is active -->
-                        <button type="button" id="clearLinkBtn" class="hidden text-xs text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer transition-all">
-                            Change / Clear Link
-                        </button>
+                    <div class="field-header">
+                        <label for="url" class="field-label">Media URL</label>
+                        <button type="button" id="clearLinkBtn" class="link-action hidden">Change / Clear Link</button>
                     </div>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <div class="relative flex-1">
-                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                    <div class="url-row">
+                        <div class="input-wrap">
+                            <span class="input-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                                 </svg>
-                            </div>
+                            </span>
                             <input
                                 type="url"
                                 name="url"
@@ -116,161 +1216,160 @@
                                 autocomplete="off"
                                 value="{{ $errors->any() ? old('url') : '' }}"
                                 placeholder="https://www.youtube.com/watch?v=..."
-                                class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
+                                class="text-input"
                             >
                         </div>
-                        <button
-                            type="button"
-                            id="fetchInfoBtn"
-                            class="px-5 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-semibold text-slate-200 text-sm transition-all flex items-center justify-center space-x-2 shrink-0 cursor-pointer"
-                        >
-                            <svg id="fetchIcon" class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        <button type="button" id="fetchInfoBtn" class="btn-secondary">
+                            <svg id="fetchIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                <circle cx="12" cy="12" r="3" />
                             </svg>
-                            <svg id="fetchSpinner" class="animate-spin h-4 w-4 text-indigo-400 hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            <svg id="fetchSpinner" class="animate-spin hidden" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity="0.25"></circle>
+                                <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                             </svg>
                             <span id="fetchText">Preview Info</span>
                         </button>
                     </div>
-                    <!-- Empty URL Warning Message -->
-                    <p id="urlWarningMsg" class="hidden text-xs text-amber-400 font-semibold mt-2 flex items-center gap-1.5 animate-pulse">
-                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
+
+                    <div id="urlWarningMsg" class="inline-notice is-warning hidden" role="status">
                         <span>Please paste a link first!</span>
-                    </p>
-                    <!-- Preview Error Message -->
-                    <div id="previewErrorMsg" class="hidden mt-2 rounded-xl bg-red-500/10 border border-red-500/30 px-3.5 py-2.5 text-xs text-red-300 flex items-start gap-2">
-                        <svg class="w-4 h-4 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span id="previewErrorText" class="break-words"></span>
+                    </div>
+                    <div id="previewErrorMsg" class="inline-notice is-error hidden" role="alert">
+                        <span id="previewErrorText"></span>
                     </div>
                 </div>
 
-                <!-- Interactive Media Preview Card (Feature 1 & Feature 4 Utilities) -->
-                <div id="previewCard" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/30 p-5 space-y-4 transition-all animate-fade-in shadow-xl">
-                    <div class="flex flex-col sm:flex-row gap-4 items-start">
-                        <!-- Thumbnail with Duration Overlay -->
-                        <div class="relative rounded-xl overflow-hidden bg-slate-900 shrink-0 w-full sm:w-48 aspect-video border border-slate-800">
-                            <img id="previewThumbnail" src="" alt="Media Thumbnail" class="w-full h-full object-cover">
-                            <span id="previewDuration" class="absolute bottom-2 right-2 text-[11px] font-bold px-2 py-0.5 rounded-md bg-black/80 text-white backdrop-blur-sm">
-                                00:00
-                            </span>
-                        </div>
-                        <!-- Metadata Info -->
-                        <div class="flex-1 min-w-0 space-y-2">
-                            <div class="flex items-center gap-2">
-                                <span id="previewPlatform" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                    Platform
-                                </span>
-                                <span id="previewUploader" class="text-xs text-slate-400 truncate"></span>
-                            </div>
-                            <h3 id="previewTitle" class="text-sm font-bold text-white leading-snug line-clamp-2"></h3>
-                            <!-- Available Resolutions Badges -->
-                            <div class="pt-1">
-                                <span class="text-[11px] text-slate-400 block mb-1 font-medium">Available Video Qualities:</span>
-                                <div id="previewResolutions" class="flex flex-wrap gap-1.5"></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Feature 4: Extra Media Utilities Bar (Thumbnail & Subtitles) -->
-                    <div class="pt-3 border-t border-slate-800/80 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
-                                </svg>
-                                Extra Media Utilities
-                            </span>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- HD Thumbnail Downloader Button -->
-                            <button
-                                type="button"
-                                id="downloadThumbnailBtn"
-                                class="p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-left flex items-center justify-between group transition-all cursor-pointer shadow-sm"
-                            >
-                                <div class="flex items-center space-x-2.5">
-                                    <div class="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-500/20 group-hover:scale-105 transition-transform">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-                                        </svg>
-                                    </div>
-                                    <div>
-                                        <span class="text-xs font-bold text-white block">HD Thumbnail</span>
-                                        <span class="text-[11px] text-slate-400">Save full resolution image</span>
-                                    </div>
-                                </div>
-                                <svg class="w-4 h-4 text-slate-400 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                                </svg>
-                            </button>
-
-                            <!-- Subtitles Downloader Panel -->
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-700/80 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center space-x-2">
-                                        <div class="w-8 h-8 rounded-lg bg-violet-500/10 text-violet-400 flex items-center justify-center shrink-0 border border-violet-500/20">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
-                                            </svg>
-                                        </div>
-                                        <span class="text-xs font-bold text-white">Subtitles / Captions</span>
-                                    </div>
-                                </div>
-
-                                <div id="subtitlesAvailableContainer" class="space-y-2">
-                                    <div class="flex gap-2">
-                                        <select
-                                            id="subtitlesLanguageSelect"
-                                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer"
-                                        >
-                                            <option value="">Select language...</option>
-                                        </select>
-                                        <select
-                                            id="subtitlesFormatSelect"
-                                            class="w-20 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer font-medium"
-                                        >
-                                            <option value="srt">.SRT</option>
-                                            <option value="vtt">.VTT</option>
-                                        </select>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        id="downloadSubtitlesBtn"
-                                        class="w-full py-1.5 px-3 rounded-lg bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow"
-                                    >
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                                        </svg>
-                                        <span>Download Subtitles</span>
-                                    </button>
-                                </div>
-
-                                <div id="noSubtitlesNotice" class="hidden text-[11px] text-slate-500 italic py-1">
-                                    No subtitles or closed captions found for this media.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Custom Filename Input -->
-                <div>
-                    <label for="custom_filename" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Custom Filename <span class="text-slate-500 font-normal lowercase">(optional - leave blank to keep original title)</span>
-                    </label>
-                    <div class="relative">
-                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-500">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                <!-- Interactive Media Preview Card -->
+                <div id="previewCard" class="preview-card hidden">
+                    <div class="preview-top">
+                        <div id="previewThumbFrame" class="thumb-frame">
+                            <svg id="previewThumbFallback" viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Media preview frame">
+                                <rect width="320" height="180" fill="#131924" />
+                                <circle cx="160" cy="90" r="24" fill="#0B0D11" stroke="#3B82F6" stroke-width="2" />
+                                <polygon points="154,80 154,100 171,90" fill="#F3F5F8" />
                             </svg>
+                            <span id="previewDuration" class="duration-badge tabular">00:00</span>
+                        </div>
+
+                        <div class="meta-col">
+                            <div class="meta-badges">
+                                <span id="previewPlatform" class="platform-badge">Platform</span>
+                                <span id="previewUploader" class="uploader-text"></span>
+                            </div>
+                            <h2 id="previewTitle" class="media-title"></h2>
+                            <div>
+                                <span style="font-size:11px;color:var(--text-muted);display:block;margin-bottom:6px">Available Video Qualities</span>
+                                <div id="previewResolutions" class="res-chips"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Extra Media Utilities -->
+                    <div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+                        <span style="font-size:12px;font-weight:600;color:var(--text-secondary)">Extra Media Utilities</span>
+                        <div class="utilities-bar" style="border-top:none;padding-top:0">
+                        <button type="button" id="downloadThumbnailBtn" class="utility-btn">
+                            <div>
+                                <span style="font-size:12px;font-weight:600;display:block">HD Thumbnail</span>
+                                <span style="font-size:11px;color:var(--text-muted)">Save full resolution image</span>
+                            </div>
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 3v12" />
+                                <path d="m7 10 5 5 5-5" />
+                                <path d="M5 20h14" />
+                            </svg>
+                        </button>
+
+                        <div class="utility-card">
+                            <span style="font-size:12px;font-weight:600">Subtitles / Captions</span>
+                            <div id="subtitlesAvailableContainer" class="utility-sub-row">
+                                <select id="subtitlesLanguageSelect" class="select-compact" style="flex:1" aria-label="Subtitle language">
+                                    <option value="">Select language...</option>
+                                </select>
+                                <select id="subtitlesFormatSelect" class="select-compact" aria-label="Subtitle format">
+                                    <option value="srt">.SRT</option>
+                                    <option value="vtt">.VTT</option>
+                                </select>
+                                <button type="button" id="downloadSubtitlesBtn" class="btn-utility-sm">Download</button>
+                            </div>
+                            <div id="noSubtitlesNotice" class="hidden" style="font-size:12px;color:var(--text-muted)">
+                                No subtitles or closed captions found for this media.
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Format Selection -->
+                <div>
+                    <div class="field-header">
+                        <span class="field-label">Choose Format</span>
+                    </div>
+                    <div class="grid-2">
+                        <label class="format-option">
+                            <input type="radio" name="format" value="video" {{ old('format', 'video') === 'video' ? 'checked' : '' }} class="format-radio">
+                            <div>
+                                <span class="format-title">Video (MP4)</span>
+                                <span class="format-desc">High definition video with audio</span>
+                            </div>
+                        </label>
+                        <label class="format-option">
+                            <input type="radio" name="format" value="audio" {{ old('format') === 'audio' ? 'checked' : '' }} class="format-radio">
+                            <div>
+                                <span class="format-title">Audio (MP3)</span>
+                                <span class="format-desc">Audio track with cover art &amp; ID3</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Quality + Custom Filename -->
+                <div class="grid-2">
+                    <div id="videoResolutionSection" class="{{ old('format', 'video') === 'video' ? '' : 'hidden' }}">
+                        <div class="field-header">
+                            <label for="resolution" class="field-label">Video Resolution</label>
+                        </div>
+                        <div class="select-wrap">
+                            <select name="resolution" id="resolution" class="select-input">
+                                <option value="best" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
+                                <option value="1080" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
+                                <option value="720" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
+                                <option value="480" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
+                                <option value="360" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
+                            </select>
+                            <span class="select-chevron" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="audioBitrateSection" class="{{ old('format') === 'audio' ? '' : 'hidden' }}">
+                        <div class="field-header">
+                            <label for="bitrate" class="field-label">Audio Bitrate</label>
+                        </div>
+                        <div class="select-wrap">
+                            <select name="bitrate" id="bitrate" class="select-input">
+                                <option value="best" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
+                                <option value="320k" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
+                                <option value="256k" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
+                                <option value="192k" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
+                                <option value="128k" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
+                                <option value="64k" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
+                            </select>
+                            <span class="select-chevron" aria-hidden="true">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+                            </span>
+                        </div>
+                        <div class="id3-note">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6 9 17l-5-5"/></svg>
+                            <span>Includes embedded HD Cover Art &amp; ID3 metadata (Artist, Title, Album)</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="field-header">
+                            <label for="custom_filename" class="field-label">Custom Filename <span class="field-hint">(optional)</span></label>
                         </div>
                         <input
                             type="text"
@@ -278,148 +1377,48 @@
                             id="custom_filename"
                             autocomplete="off"
                             value="{{ $errors->any() ? old('custom_filename') : '' }}"
-                            placeholder="e.g. My Favorite Track, Highlight Reel..."
-                            class="w-full pl-11 pr-4 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm transition-all shadow-inner"
+                            placeholder="Leave blank to keep original title"
+                            class="text-input"
+                            style="padding-left:14px"
                         >
                     </div>
                 </div>
 
-                <!-- Format Selection -->
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Choose Format
-                    </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- MP4 Option -->
-                        <label class="relative flex items-center p-4 rounded-2xl border border-slate-800 bg-slate-950/60 cursor-pointer hover:border-slate-700 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/30 has-[:checked]:ring-1 has-[:checked]:ring-indigo-500/50">
-                            <input type="radio" name="format" value="video" {{ old('format', 'video') === 'video' ? 'checked' : '' }} class="format-radio w-4 h-4 text-indigo-600 bg-slate-900 border-slate-700 focus:ring-indigo-500 focus:ring-offset-slate-950">
-                            <div class="ml-3 flex flex-col">
-                                <span class="text-sm font-semibold text-white">Video (MP4)</span>
-                                <span class="text-xs text-slate-400">High definition video with audio</span>
-                            </div>
-                        </label>
-
-                        <!-- MP3 Option -->
-                        <label class="relative flex items-center p-4 rounded-2xl border border-slate-800 bg-slate-950/60 cursor-pointer hover:border-slate-700 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-950/30 has-[:checked]:ring-1 has-[:checked]:ring-indigo-500/50">
-                            <input type="radio" name="format" value="audio" {{ old('format') === 'audio' ? 'checked' : '' }} class="format-radio w-4 h-4 text-indigo-600 bg-slate-900 border-slate-700 focus:ring-indigo-500 focus:ring-offset-slate-950">
-                            <div class="ml-3 flex flex-col">
-                                <span class="text-sm font-semibold text-white">Audio (MP3)</span>
-                                <span class="text-xs text-slate-400">High quality audio only (MP3)</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Video Resolution Dropdown -->
-                <div id="videoResolutionSection" class="{{ old('format', 'video') === 'video' ? '' : 'hidden' }}">
-                    <label for="resolution" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Video Resolution
-                    </label>
-                    <div class="relative">
-                        <select
-                            name="resolution"
-                            id="resolution"
-                            class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
-                        >
-                            <option value="best" {{ old('resolution', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
-                            <option value="1080" {{ old('resolution') === '1080' ? 'selected' : '' }}>1080p (Full HD - 1920x1080)</option>
-                            <option value="720" {{ old('resolution') === '720' ? 'selected' : '' }}>720p (HD - 1280x720)</option>
-                            <option value="480" {{ old('resolution') === '480' ? 'selected' : '' }}>480p (Standard - 854x480)</option>
-                            <option value="360" {{ old('resolution') === '360' ? 'selected' : '' }}>360p (Low Quality - 640x360)</option>
-                        </select>
-                        <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Audio Bitrate Dropdown -->
-                <div id="audioBitrateSection" class="{{ old('format') === 'audio' ? '' : 'hidden' }}">
-                    <label for="bitrate" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                        Audio Bitrate
-                    </label>
-                    <div class="relative">
-                        <select
-                            name="bitrate"
-                            id="bitrate"
-                            class="w-full pl-4 pr-10 py-3.5 bg-slate-950/80 border border-slate-700/80 rounded-2xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm appearance-none transition-all cursor-pointer"
-                        >
-                            <option value="best" {{ old('bitrate', 'best') === 'best' ? 'selected' : '' }}>Best Available Quality (Recommended)</option>
-                            <option value="320k" {{ old('bitrate') === '320k' ? 'selected' : '' }}>320 kbps (Extreme Quality)</option>
-                            <option value="256k" {{ old('bitrate') === '256k' ? 'selected' : '' }}>256 kbps (Very High Quality)</option>
-                            <option value="192k" {{ old('bitrate') === '192k' ? 'selected' : '' }}>192 kbps (High Quality)</option>
-                            <option value="128k" {{ old('bitrate') === '128k' ? 'selected' : '' }}>128 kbps (Standard Quality)</option>
-                            <option value="64k" {{ old('bitrate') === '64k' ? 'selected' : '' }}>64 kbps (Low Bitrate / Small Size)</option>
-                        </select>
-                        <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                            </svg>
-                        </div>
-                    </div>
-                    <div class="mt-2.5 flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
-                        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                        <span>Includes embedded HD Cover Art &amp; ID3 metadata (Artist, Title, Album)</span>
-                    </div>
-                </div>
-
-                <!-- Live Real-Time Download Progress Card (Feature 2) -->
-                <div id="liveProgressContainer" class="hidden rounded-2xl bg-slate-950/90 border border-indigo-500/40 p-5 space-y-3 shadow-2xl transition-all animate-fade-in">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center space-x-2">
-                            <span class="relative flex h-2.5 w-2.5">
-                                <span id="progressPulseDot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                                <span id="progressDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500"></span>
-                            </span>
-                            <span id="liveProgressStatus" class="text-xs font-bold uppercase tracking-wider text-slate-200">
-                                Connecting to stream...
-                            </span>
-                        </div>
-                        <span id="liveProgressPercent" class="text-sm font-extrabold text-indigo-400">
-                            0%
+                <!-- Live Real-Time Download Progress Card -->
+                <div id="liveProgressContainer" class="progress-card hidden" aria-live="polite">
+                    <div class="progress-head">
+                        <span class="progress-status">
+                            <span id="progressDot" class="status-indicator" aria-hidden="true"></span>
+                            <span id="liveProgressStatus">Connecting to media server...</span>
                         </span>
+                        <span id="liveProgressPercent" class="mono tabular" style="color:#60A5FA;font-weight:600">0%</span>
                     </div>
-
-                    <!-- Progress Bar Track -->
-                    <div class="w-full bg-slate-900 rounded-full h-3.5 p-0.5 overflow-hidden border border-slate-800 shadow-inner">
-                        <div id="liveProgressBar" class="bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-500 h-full rounded-full transition-all duration-300 ease-out shadow-lg" style="width: 5%"></div>
+                    <div class="progress-track">
+                        <div id="liveProgressBar" class="progress-fill" style="width:5%"></div>
                     </div>
-
-                    <!-- Live Stats Details (Speed) -->
-                    <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
-                        <div class="flex items-center space-x-1.5">
-                            <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                            </svg>
-                            <span id="liveProgressSpeed">Speed: Calculating...</span>
-                        </div>
+                    <div class="progress-meta tabular">
+                        <span id="liveProgressSpeed">Speed: Calculating...</span>
+                        <span class="mono" style="color:var(--text-muted)">FFmpeg + yt-dlp</span>
                     </div>
                 </div>
 
                 <!-- Submit Button -->
-                <button
-                    type="submit"
-                    id="submitBtn"
-                    class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-600 hover:to-violet-700 font-bold text-white text-sm shadow-xl shadow-indigo-600/25 transition-all transform active:scale-[0.99] flex items-center justify-center space-x-2 cursor-pointer"
-                >
-                    <svg id="btnIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                <button type="submit" id="submitBtn" class="btn-primary">
+                    <svg id="btnIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 20h14" />
                     </svg>
-                    <!-- Loading Spinner -->
-                    <svg id="btnSpinner" class="animate-spin -ml-1 mr-2 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    <svg id="btnSpinner" class="animate-spin hidden" width="17" height="17" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity="0.25"></circle>
+                        <path fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
                     </svg>
                     <span id="btnText">Start Download</span>
                 </button>
             </form>
 
             <!-- Hidden Utility Forms for direct POST downloads -->
-            <iframe name="download_iframe" id="download_iframe" class="hidden" style="display:none; width:0; height:0;"></iframe>
+            <iframe name="download_iframe" id="download_iframe" class="hidden" style="display:none;width:0;height:0;"></iframe>
 
             <form id="thumbnailDownloadForm" action="{{ route('downloader.thumbnail') }}" method="POST" target="download_iframe" class="hidden">
                 @csrf
@@ -434,84 +1433,58 @@
                 <input type="hidden" name="format" id="subFormatInput" value="">
                 <input type="hidden" name="custom_filename" id="subFilenameInput" value="">
             </form>
-        </div>
+        </section>
 
-        <!-- Feature 8: Recent Downloads History Tray -->
-        <div id="historySection" class="mt-8 bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl transition-all">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-4">
-                <div class="flex items-center gap-3">
-                    <div class="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
+        <!-- Recent Downloads History Tray -->
+        <section id="historySection" class="history-panel" aria-label="Recent downloads">
+            <div class="history-head">
+                <div class="history-title-row">
+                    <h2>Recent Downloads</h2>
+                    <span id="historyCountBadge" class="count-badge tabular">0</span>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                    <div id="historyFilterTabs" class="filter-tabs hidden">
+                        <button type="button" onclick="setHistoryFilter('all')" id="filterTabAll" class="filter-tab is-active">
+                            All (<span id="countFilterAll">0</span>)
+                        </button>
+                        <button type="button" onclick="setHistoryFilter('video')" id="filterTabVideo" class="filter-tab">
+                            Videos (<span id="countFilterVideo">0</span>)
+                        </button>
+                        <button type="button" onclick="setHistoryFilter('audio')" id="filterTabAudio" class="filter-tab">
+                            Audios (<span id="countFilterAudio">0</span>)
+                        </button>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-base font-bold text-white tracking-wide">Recent Downloads</h3>
-                            <span id="historyCountBadge" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">0</span>
-                        </div>
-                        <p class="text-xs text-slate-400">Quickly re-download or manage your recently saved media</p>
+                    <button type="button" id="clearHistoryBtn" class="clear-btn hidden">Clear All</button>
+                    <div id="clearConfirmGroup" class="clear-confirm-group hidden">
+                        <button type="button" id="confirmClearHistoryBtn" class="clear-btn" style="color:#FCA5A5;border-color:rgba(239,68,68,.35);background:var(--danger-tint)">Confirm Clear</button>
+                        <button type="button" id="cancelClearHistoryBtn" class="clear-btn">Cancel</button>
                     </div>
                 </div>
-                <button type="button" id="clearHistoryBtn" class="hidden text-xs text-slate-400 hover:text-red-400 transition-colors flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 border border-transparent hover:border-red-500/20 cursor-pointer">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                    </svg>
-                    <span>Clear All</span>
-                </button>
             </div>
 
-            <!-- Filter Tabs (Feature 8) -->
-            <div id="historyFilterTabs" class="hidden flex items-center gap-2 mb-4">
-                <button type="button" onclick="setHistoryFilter('all')" id="filterTabAll" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
-                    <span>All</span> (<span id="countFilterAll">0</span>)
-                </button>
-                <button type="button" onclick="setHistoryFilter('video')" id="filterTabVideo" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                    </svg>
-                    <span>Videos</span> (<span id="countFilterVideo">0</span>)
-                </button>
-                <button type="button" onclick="setHistoryFilter('audio')" id="filterTabAudio" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer">
-                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
-                    </svg>
-                    <span>Audios</span> (<span id="countFilterAudio">0</span>)
-                </button>
+            <div id="historyEmptyState" class="empty-state">
+                <p>No recent downloads yet</p>
+                <span>Media you download will be saved here in your browser for instant one-click access.</span>
             </div>
 
-            <!-- Empty State -->
-            <div id="historyEmptyState" class="py-8 text-center">
-                <div class="w-12 h-12 rounded-full bg-slate-800/80 border border-slate-700 flex items-center justify-center mx-auto text-slate-500 mb-3">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"></path>
-                    </svg>
-                </div>
-                <p class="text-sm font-medium text-slate-300">No recent downloads yet</p>
-                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">Media you download will be saved here in your browser for instant one-click access.</p>
-            </div>
-
-            <!-- Grid of recent items -->
-            <div id="historyListContainer" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Populated dynamically via JS -->
-            </div>
-        </div>
+            <div id="historyListContainer" class="history-grid hidden"></div>
+        </section>
     </main>
 
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>&copy; {{ date('Y') }} MediaGrabber. All rights reserved. For personal &amp; archival use only.</p>
+    </footer>
+
     <!-- Toast Notification -->
-    <div id="toastNotification" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-center gap-2 bg-slate-900 border border-slate-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl">
-        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+    <div id="toastNotification" class="toast" role="status" aria-live="polite">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.4">
+            <path d="M20 6 9 17l-5-5" />
         </svg>
         <span id="toastMessage">URL copied to clipboard!</span>
     </div>
 
-    <!-- Footer -->
-    <footer class="border-t border-slate-900 py-6 text-center text-xs text-slate-500">
-        <p>&copy; {{ date('Y') }} MediaGrabber. All rights reserved. For personal &amp; archival use only.</p>
-    </footer>
-
-    <!-- Interactive Scripts -->
     <script>
         const form = document.getElementById('downloadForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -532,14 +1505,15 @@
         const fetchText = document.getElementById('fetchText');
 
         const previewCard = document.getElementById('previewCard');
-        const previewThumbnail = document.getElementById('previewThumbnail');
+        const previewThumbFrame = document.getElementById('previewThumbFrame');
+        const previewThumbFallback = document.getElementById('previewThumbFallback');
+        let previewThumbnailUrl = '';
         const previewDuration = document.getElementById('previewDuration');
         const previewPlatform = document.getElementById('previewPlatform');
         const previewUploader = document.getElementById('previewUploader');
         const previewTitle = document.getElementById('previewTitle');
         const previewResolutions = document.getElementById('previewResolutions');
 
-        // Extra Media Utilities Elements (Feature 4)
         const downloadThumbnailBtn = document.getElementById('downloadThumbnailBtn');
         const subtitlesLanguageSelect = document.getElementById('subtitlesLanguageSelect');
         const subtitlesFormatSelect = document.getElementById('subtitlesFormatSelect');
@@ -560,17 +1534,17 @@
         const formatRadios = document.querySelectorAll('.format-radio');
         const videoSection = document.getElementById('videoResolutionSection');
         const audioSection = document.getElementById('audioBitrateSection');
+        const resolutionSelect = document.getElementById('resolution');
 
-        // Progress elements
         const liveProgressContainer = document.getElementById('liveProgressContainer');
         const liveProgressStatus = document.getElementById('liveProgressStatus');
         const liveProgressPercent = document.getElementById('liveProgressPercent');
         const liveProgressBar = document.getElementById('liveProgressBar');
         const liveProgressSpeed = document.getElementById('liveProgressSpeed');
         const progressDot = document.getElementById('progressDot');
-        const progressPulseDot = document.getElementById('progressPulseDot');
 
         let progressInterval = null;
+        let currentMediaMetadata = null;
 
         function toggleQualitySections() {
             const selectedFormat = document.querySelector('.format-radio:checked')?.value;
@@ -586,27 +1560,42 @@
         formatRadios.forEach(radio => {
             radio.addEventListener('change', toggleQualitySections);
         });
-
-        // Initialize quality section
         toggleQualitySections();
 
-        // AJAX Metadata Preview Fetcher
-        let currentMediaMetadata = null;
+        function setPreviewThumbnail(src) {
+            const existing = document.getElementById('previewThumbnail');
+            if (existing) existing.remove();
+            previewThumbnailUrl = (src && src.trim() !== '') ? src.trim() : '';
+
+            if (previewThumbnailUrl !== '') {
+                const img = document.createElement('img');
+                img.id = 'previewThumbnail';
+                img.alt = 'Media Thumbnail';
+                img.src = previewThumbnailUrl;
+                img.onerror = () => {
+                    img.remove();
+                    previewThumbFallback.classList.remove('hidden');
+                };
+                previewThumbFallback.classList.add('hidden');
+                previewThumbFrame.insertBefore(img, previewThumbFallback);
+            } else {
+                previewThumbFallback.classList.remove('hidden');
+            }
+        }
 
         async function fetchMediaInfo() {
             const url = urlInput.value.trim();
             if (!url) {
                 urlWarningMsg.classList.remove('hidden');
-                urlInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
+                urlInput.classList.add('has-warning');
                 urlInput.focus();
                 return;
             }
 
-            // Clear warning
             urlWarningMsg.classList.add('hidden');
             previewErrorMsg.classList.add('hidden');
             previewErrorText.textContent = '';
-            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            urlInput.classList.remove('has-warning');
 
             fetchInfoBtn.disabled = true;
             fetchIcon.classList.add('hidden');
@@ -630,27 +1619,38 @@
                     const data = result.data;
                     currentMediaMetadata = { ...data, url: url };
 
-                    previewThumbnail.src = data.thumbnail || '';
+                    setPreviewThumbnail(data.thumbnail || '');
                     previewDuration.textContent = data.duration || '';
                     previewPlatform.textContent = data.platform || 'Media';
                     previewUploader.textContent = data.uploader || '';
                     previewTitle.textContent = data.title || '';
 
-                    // Populate resolution badges
                     previewResolutions.innerHTML = '';
                     if (data.resolutions && data.resolutions.length > 0) {
                         data.resolutions.forEach(res => {
                             const height = typeof res === 'object' && res !== null ? res.height : res;
-                            const badge = document.createElement('span');
-                            badge.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20';
+                            const badge = document.createElement('button');
+                            badge.type = 'button';
+                            badge.className = 'res-chip';
                             badge.textContent = `${height}p`;
+                            badge.addEventListener('click', () => {
+                                previewResolutions.querySelectorAll('.res-chip').forEach(c => c.classList.remove('is-selected'));
+                                badge.classList.add('is-selected');
+                                const videoRadio = document.querySelector('.format-radio[value="video"]');
+                                if (videoRadio) {
+                                    videoRadio.checked = true;
+                                    toggleQualitySections();
+                                }
+                                if (['1080', '720', '480', '360'].includes(String(height))) {
+                                    resolutionSelect.value = String(height);
+                                }
+                            });
                             previewResolutions.appendChild(badge);
                         });
                     } else {
-                        previewResolutions.innerHTML = '<span class="text-xs text-slate-500">Auto stream quality</span>';
+                        previewResolutions.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">Auto stream quality</span>';
                     }
 
-                    // Populate Subtitles (Feature 4)
                     subtitlesLanguageSelect.innerHTML = '<option value="">Select language...</option>';
                     if (data.subtitles && data.subtitles.length > 0) {
                         subtitlesAvailableContainer.classList.remove('hidden');
@@ -663,7 +1663,6 @@
                             subtitlesLanguageSelect.appendChild(opt);
                         });
 
-                        // Select English or first available if present
                         const preferred = data.subtitles.find(s => s.code.startsWith('en')) || data.subtitles[0];
                         if (preferred) {
                             subtitlesLanguageSelect.value = preferred.code;
@@ -673,10 +1672,7 @@
                         noSubtitlesNotice.classList.remove('hidden');
                     }
 
-                    // Show Preview Card
                     previewCard.classList.remove('hidden');
-
-                    // Hide "Preview Info" button and show "Change / Clear Link"
                     fetchInfoBtn.classList.add('hidden');
                     clearLinkBtn.classList.remove('hidden');
                 } else {
@@ -697,23 +1693,23 @@
 
         fetchInfoBtn.addEventListener('click', fetchMediaInfo);
 
-        // If user types or pastes, clear warning message
         urlInput.addEventListener('input', () => {
             urlWarningMsg.classList.add('hidden');
             previewErrorMsg.classList.add('hidden');
-            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            urlInput.classList.remove('has-warning');
             if (previewCard.classList.contains('hidden')) {
                 fetchInfoBtn.classList.remove('hidden');
                 clearLinkBtn.classList.add('hidden');
             }
         });
 
-        // Change / Clear Link handler
         clearLinkBtn.addEventListener('click', () => {
             urlInput.value = '';
             urlInput.focus();
             urlWarningMsg.classList.add('hidden');
-            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            previewErrorMsg.classList.add('hidden');
+            urlInput.classList.remove('has-warning');
+            setPreviewThumbnail('');
             previewCard.classList.add('hidden');
             clearLinkBtn.classList.add('hidden');
             fetchInfoBtn.classList.remove('hidden');
@@ -721,7 +1717,6 @@
             liveProgressContainer.classList.add('hidden');
         });
 
-        // HD Thumbnail One-Click Download (Feature 4)
         downloadThumbnailBtn.addEventListener('click', () => {
             const url = urlInput.value.trim();
             if (!url) return;
@@ -731,14 +1726,15 @@
             thumbnailDownloadForm.submit();
         });
 
-        // Subtitles Download (Feature 4)
         downloadSubtitlesBtn.addEventListener('click', () => {
             const url = urlInput.value.trim();
             const lang = subtitlesLanguageSelect.value;
             const format = subtitlesFormatSelect.value;
 
             if (!url || !lang) {
-                alert('Please select a subtitle language track first.');
+                previewErrorText.textContent = 'Please select a subtitle language track first.';
+                previewErrorMsg.classList.remove('hidden');
+                subtitlesLanguageSelect.focus();
                 return;
             }
 
@@ -749,7 +1745,6 @@
             subtitlesDownloadForm.submit();
         });
 
-        // Real-Time Progress Tracker (Feature 2)
         let isPolling = false;
         let currentMaxPercent = 5;
 
@@ -791,26 +1786,7 @@
                     name = 'Media';
                 }
             }
-
-            const styles = {
-                'YouTube': { badgeClass: 'bg-red-500/20 text-red-400 border-red-500/30', dot: 'bg-red-500' },
-                'TikTok': { badgeClass: 'bg-pink-500/20 text-pink-400 border-pink-500/30', dot: 'bg-pink-500' },
-                'Instagram': { badgeClass: 'bg-purple-500/20 text-purple-400 border-purple-500/30', dot: 'bg-purple-500' },
-                'Twitter / X': { badgeClass: 'bg-sky-500/20 text-sky-400 border-sky-500/30', dot: 'bg-sky-500' },
-                'Twitter': { badgeClass: 'bg-sky-500/20 text-sky-400 border-sky-500/30', dot: 'bg-sky-500' },
-                'Facebook': { badgeClass: 'bg-blue-500/20 text-blue-400 border-blue-500/30', dot: 'bg-blue-500' },
-                'Reddit': { badgeClass: 'bg-orange-500/20 text-orange-400 border-orange-500/30', dot: 'bg-orange-500' },
-                'Vimeo': { badgeClass: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30', dot: 'bg-cyan-500' },
-                'SoundCloud': { badgeClass: 'bg-amber-500/20 text-amber-400 border-amber-500/30', dot: 'bg-amber-500' }
-            };
-
-            const matched = styles[name] || { badgeClass: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/30', dot: 'bg-indigo-500' };
-
-            return {
-                name: name,
-                badgeClass: matched.badgeClass,
-                dot: matched.dot
-            };
+            return { name };
         }
 
         function getEffectiveThumbnail(url, explicitThumb = '') {
@@ -830,13 +1806,12 @@
             let pollCount = 0;
 
             liveProgressContainer.classList.remove('hidden');
+            liveProgressBar.className = 'progress-fill';
             liveProgressBar.style.width = '5%';
             liveProgressPercent.textContent = '5%';
             liveProgressStatus.textContent = 'Connecting to media server...';
             liveProgressSpeed.textContent = 'Speed: Calculating...';
-
-            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-indigo-500';
-            progressPulseDot.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75';
+            progressDot.className = 'status-indicator';
 
             progressInterval = setInterval(async () => {
                 if (!progressInterval || isPolling) return;
@@ -846,8 +1821,7 @@
                 if (pollCount > 90) {
                     stopProgressTracking();
                     liveProgressStatus.textContent = 'Download timed out. Please try again.';
-                    progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
-                    progressPulseDot.className = 'hidden';
+                    progressDot.className = 'status-indicator is-error';
                     resetSubmitBtn();
                     return;
                 }
@@ -867,7 +1841,7 @@
                         liveProgressBar.style.width = `${currentMaxPercent}%`;
                         liveProgressPercent.textContent = `${currentMaxPercent}%`;
                         liveProgressStatus.textContent = data.text || 'Processing download...';
-                        
+
                         if (data.speed) {
                             liveProgressSpeed.textContent = `Speed: ${data.speed}`;
                         }
@@ -876,15 +1850,14 @@
                             stopProgressTracking();
 
                             liveProgressBar.style.width = '100%';
+                            liveProgressBar.className = 'progress-fill is-done';
                             liveProgressPercent.textContent = '100%';
                             liveProgressStatus.textContent = 'Complete! Saving file to your device...';
                             if (data.speed && !data.speed.includes('Completed')) {
                                 liveProgressSpeed.textContent = `Speed: ${data.speed}`;
                             }
-                            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
-                            progressPulseDot.className = 'hidden';
+                            progressDot.className = 'status-indicator is-done';
 
-                            // Trigger direct file download
                             if (data.file_url) {
                                 const dlLink = document.createElement('a');
                                 dlLink.href = data.file_url;
@@ -894,18 +1867,17 @@
                                 setTimeout(() => dlLink.remove(), 2000);
                             }
 
-                            // Save to Recent Downloads History (Feature 8)
                             try {
                                 const finalUrl = downloadMeta.url || urlInput.value.trim();
                                 const finalFormat = downloadMeta.format || document.querySelector('.format-radio:checked')?.value || 'video';
                                 const finalResolution = downloadMeta.resolution || document.getElementById('resolution').value;
                                 const finalBitrate = downloadMeta.bitrate || document.getElementById('bitrate').value;
-                                const qualityLabel = finalFormat === 'audio' 
+                                const qualityLabel = finalFormat === 'audio'
                                     ? (finalBitrate === 'best' ? '320kbps MP3' : `${finalBitrate} MP3`)
                                     : (finalResolution === 'best' ? '1080p MP4' : `${finalResolution}p MP4`);
 
                                 const finalTitle = data.title || downloadMeta.title || downloadMeta.customFilename || previewTitle.textContent.trim() || 'Downloaded Media';
-                                const finalThumb = getEffectiveThumbnail(finalUrl, data.thumbnail || downloadMeta.thumbnail || previewThumbnail.src || '');
+                                const finalThumb = getEffectiveThumbnail(finalUrl, data.thumbnail || downloadMeta.thumbnail || previewThumbnailUrl || '');
                                 const platformInfo = getPlatformDetails(finalUrl, data.platform || downloadMeta.platform || previewPlatform.textContent.trim());
                                 const finalDuration = data.duration || downloadMeta.duration || previewDuration.textContent.trim() || '';
                                 const finalUploader = data.uploader || downloadMeta.uploader || previewUploader.textContent.trim() || '';
@@ -938,8 +1910,7 @@
                         } else if (data.stage === 'error') {
                             stopProgressTracking();
                             liveProgressStatus.textContent = data.text || 'Download error occurred.';
-                            progressDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
-                            progressPulseDot.className = 'hidden';
+                            progressDot.className = 'status-indicator is-error';
                             resetSubmitBtn();
                         }
                     }
@@ -953,7 +1924,6 @@
 
         function resetSubmitBtn() {
             submitBtn.disabled = false;
-            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed', 'pointer-events-none');
             btnIcon.classList.remove('hidden');
             btnSpinner.classList.add('hidden');
             btnText.textContent = 'Start Download';
@@ -965,15 +1935,16 @@
             const url = urlInput.value.trim();
             if (!url) {
                 urlWarningMsg.classList.remove('hidden');
-                urlInput.classList.add('ring-2', 'ring-amber-500', 'border-amber-500');
+                urlInput.classList.add('has-warning');
                 urlInput.focus();
                 return;
             }
 
+            previewErrorMsg.classList.add('hidden');
             const downloadId = 'dl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
             downloadIdInput.value = downloadId;
 
-            submitBtn.classList.add('opacity-75', 'cursor-not-allowed', 'pointer-events-none');
+            submitBtn.disabled = true;
             btnIcon.classList.add('hidden');
             btnSpinner.classList.remove('hidden');
             btnText.textContent = 'Processing & Downloading...';
@@ -984,7 +1955,7 @@
             const customFilename = customFilenameInput.value.trim();
 
             const platformInfo = getPlatformDetails(url, currentMediaMetadata?.platform || previewPlatform.textContent.trim());
-            const thumbnail = getEffectiveThumbnail(url, currentMediaMetadata?.thumbnail || previewThumbnail.src);
+            const thumbnail = getEffectiveThumbnail(url, currentMediaMetadata?.thumbnail || previewThumbnailUrl || '');
 
             const downloadMeta = {
                 url: url,
@@ -1021,21 +1992,28 @@
 
                 const result = await response.json();
                 if (!result.success) {
-                    alert(result.message || 'Unable to start download.');
+                    previewErrorText.textContent = result.message || 'Unable to start download.';
+                    previewErrorMsg.classList.remove('hidden');
                     stopProgressTracking();
+                    liveProgressContainer.classList.add('hidden');
                     resetSubmitBtn();
                 }
             } catch (err) {
                 console.error('Failed to start download:', err);
+                previewErrorText.textContent = 'Unable to start download. Please try again.';
+                previewErrorMsg.classList.remove('hidden');
+                stopProgressTracking();
+                liveProgressContainer.classList.add('hidden');
+                resetSubmitBtn();
             }
         });
 
-        // Ensure form inputs and previews reset cleanly on browser refresh
-        window.addEventListener('pageshow', (event) => {
+        window.addEventListener('pageshow', () => {
             @if (!$errors->any())
                 form.reset();
                 if (urlInput) urlInput.value = '';
                 if (customFilenameInput) customFilenameInput.value = '';
+                setPreviewThumbnail('');
                 previewCard.classList.add('hidden');
                 clearLinkBtn.classList.add('hidden');
                 fetchInfoBtn.classList.remove('hidden');
@@ -1045,9 +2023,7 @@
             @endif
         });
 
-        // ==========================================
-        // Feature 8: Recent Downloads History System
-        // ==========================================
+        // Recent Downloads History System
         const HISTORY_STORAGE_KEY = 'mediagrabber_recent_downloads';
         let currentHistoryFilter = 'all';
 
@@ -1070,7 +2046,6 @@
 
         function addToHistory(item) {
             let items = getHistory();
-            // Separate entry for video and audio by filtering on BOTH url AND format
             items = items.filter(i => !(i.url === item.url && i.format === item.format));
             items.unshift(item);
             saveHistory(items);
@@ -1085,17 +2060,8 @@
             showToast('Item removed from history');
         }
 
-        function clearAllHistory() {
-            if (confirm('Are you sure you want to clear your download history?')) {
-                localStorage.removeItem(HISTORY_STORAGE_KEY);
-                renderHistory();
-                showToast('Download history cleared');
-            }
-        }
-
         function setHistoryFilter(filter) {
             currentHistoryFilter = filter;
-            
             const tabs = {
                 all: document.getElementById('filterTabAll'),
                 video: document.getElementById('filterTabVideo'),
@@ -1104,11 +2070,7 @@
 
             Object.entries(tabs).forEach(([key, btn]) => {
                 if (!btn) return;
-                if (key === filter) {
-                    btn.className = 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white shadow-sm transition-all flex items-center gap-1.5 cursor-pointer';
-                } else {
-                    btn.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700/60 transition-all flex items-center gap-1.5 cursor-pointer';
-                }
+                btn.classList.toggle('is-active', key === filter);
             });
 
             renderHistory();
@@ -1131,12 +2093,10 @@
             if (!toast || !toastMsg) return;
 
             toastMsg.textContent = msg;
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            toast.classList.add('translate-y-0', 'opacity-100');
+            toast.classList.add('is-visible');
 
             setTimeout(() => {
-                toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('is-visible');
             }, 2500);
         }
 
@@ -1165,7 +2125,7 @@
 
             urlInput.value = item.url;
             urlWarningMsg.classList.add('hidden');
-            urlInput.classList.remove('ring-2', 'ring-amber-500', 'border-amber-500');
+            urlInput.classList.remove('has-warning');
 
             const formatRadio = document.querySelector(`.format-radio[value="${item.format}"]`);
             if (formatRadio) {
@@ -1210,6 +2170,7 @@
             const allItems = getHistory();
             const countBadge = document.getElementById('historyCountBadge');
             const clearBtn = document.getElementById('clearHistoryBtn');
+            const clearConfirmGroup = document.getElementById('clearConfirmGroup');
             const emptyState = document.getElementById('historyEmptyState');
             const listContainer = document.getElementById('historyListContainer');
             const filterTabs = document.getElementById('historyFilterTabs');
@@ -1225,6 +2186,7 @@
             if (!allItems || allItems.length === 0) {
                 countBadge.textContent = '0';
                 clearBtn.classList.add('hidden');
+                clearConfirmGroup.classList.add('hidden');
                 if (filterTabs) filterTabs.classList.add('hidden');
                 emptyState.classList.remove('hidden');
                 listContainer.classList.add('hidden');
@@ -1233,11 +2195,13 @@
             }
 
             countBadge.textContent = countAll;
-            clearBtn.classList.remove('hidden');
+            if (clearConfirmGroup.classList.contains('hidden')) {
+                clearBtn.classList.remove('hidden');
+            }
             if (filterTabs) filterTabs.classList.remove('hidden');
 
-            const items = currentHistoryFilter === 'all' 
-                ? allItems 
+            const items = currentHistoryFilter === 'all'
+                ? allItems
                 : allItems.filter(i => i.format === currentHistoryFilter);
 
             if (items.length === 0) {
@@ -1255,80 +2219,75 @@
                 const thumbUrl = getEffectiveThumbnail(item.url, item.thumbnail);
 
                 return `
-                <div class="group relative flex flex-col sm:flex-row gap-3.5 p-3.5 bg-slate-950/60 hover:bg-slate-950/90 border border-slate-800/90 hover:border-slate-700 rounded-xl transition-all duration-200 shadow-sm">
-                    <!-- Thumbnail preview rectangle -->
-                    <div class="relative sm:w-36 h-28 sm:h-20 shrink-0 bg-slate-900 rounded-lg overflow-hidden border border-slate-800 flex items-center justify-center">
+                <article class="history-item">
+                    <div class="history-thumb">
                         ${thumbUrl ? `
-                            <img src="${thumbUrl}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=60';">
+                            <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(item.title)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+                            <svg style="display:none" viewBox="0 0 120 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <rect width="120" height="76" fill="#131924" />
+                                <text x="10" y="20" fill="#9CA3AF" font-size="9" font-family="Public Sans, sans-serif" font-weight="600">${escapeHtml(platformData.name)}</text>
+                            </svg>
                         ` : `
-                            <div class="w-full h-full flex flex-col items-center justify-center bg-gradient-to-tr from-slate-900 to-slate-800 text-slate-500">
-                                <svg class="w-7 h-7 text-indigo-400/80 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
-                                </svg>
-                                <span class="text-[10px] font-semibold text-slate-400">${escapeHtml(platformData.name)}</span>
-                            </div>
+                            <svg viewBox="0 0 120 76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                                <rect width="120" height="76" fill="#131924" />
+                                <circle cx="96" cy="18" r="24" fill="${item.format === 'audio' ? '#10B981' : '#3B82F6'}" fill-opacity="0.18" />
+                                <text x="10" y="20" fill="#9CA3AF" font-size="9" font-family="Public Sans, sans-serif" font-weight="600">${escapeHtml(platformData.name)}</text>
+                            </svg>
                         `}
-
-                        <!-- Platform Badge on thumbnail top-left -->
-                        <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${platformData.badgeClass} border backdrop-blur-md flex items-center gap-1 shadow-sm">
-                            <span class="w-1.5 h-1.5 rounded-full ${platformData.dot}"></span>
-                            ${escapeHtml(platformData.name)}
-                        </span>
-
-                        <!-- Duration badge on thumbnail bottom-right -->
-                        ${item.duration ? `
-                            <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono bg-black/85 backdrop-blur-sm text-white font-medium shadow-sm">
-                                ${escapeHtml(item.duration)}
-                            </span>
-                        ` : ''}
                     </div>
 
-                    <!-- Content & Actions -->
-                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                    <div class="history-body">
                         <div>
-                            <h4 class="text-xs font-bold text-slate-200 line-clamp-2 group-hover:text-indigo-300 transition-colors" title="${escapeHtml(item.title)}">
+                            <h3 class="history-item-title" title="${escapeHtml(item.title)}">
                                 ${escapeHtml(item.title)}
-                            </h4>
-                            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${item.format === 'audio' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'}">
+                            </h3>
+                            <div class="history-meta tabular" style="margin-top:4px">
+                                <span class="quality-pill ${item.format === 'audio' ? 'is-audio' : ''}">
                                     ${escapeHtml(item.quality || (item.format === 'audio' ? 'Audio' : 'Video'))}
                                 </span>
-                                <span class="text-[11px] text-slate-500">
-                                    ${timeAgo(item.timestamp)}
-                                </span>
+                                ${item.duration ? `<span>${escapeHtml(item.duration)}</span>` : ''}
+                                <span>${timeAgo(item.timestamp)}</span>
                             </div>
                         </div>
 
-                        <!-- Action buttons -->
-                        <div class="flex items-center gap-2 mt-2 pt-2 border-t border-slate-900 flex-wrap">
-                            <button type="button" onclick="loadHistoryItem('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-                                </svg>
-                                <span>Download Again</span>
+                        <div class="history-actions">
+                            <button type="button" onclick="loadHistoryItem('${escapeJs(item.id)}')" class="hist-action-btn is-primary">
+                                Download Again
                             </button>
-
-                            <button type="button" onclick="copyHistoryUrl('${escapeJs(item.url)}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-slate-200 transition-colors cursor-pointer">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                                </svg>
-                                <span>Copy URL</span>
+                            <button type="button" onclick="copyHistoryUrl('${escapeJs(item.url)}')" class="hist-action-btn">
+                                Copy URL
                             </button>
-
-                            <button type="button" onclick="removeFromHistory('${item.id}')" class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-red-400 transition-colors ml-auto cursor-pointer" title="Remove from history">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            <button type="button" onclick="removeFromHistory('${escapeJs(item.id)}')" class="hist-remove-btn" title="Remove from history" aria-label="Remove from history">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 6h18" />
+                                    <path d="M8 6V4h8v2" />
+                                    <path d="M19 6l-1 14H6L5 6" />
                                 </svg>
                             </button>
                         </div>
                     </div>
-                </div>
+                </article>
                 `;
             }).join('');
         }
 
-        // Initialize history tray
-        document.getElementById('clearHistoryBtn')?.addEventListener('click', clearAllHistory);
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const clearConfirmGroup = document.getElementById('clearConfirmGroup');
+        clearHistoryBtn?.addEventListener('click', () => {
+            clearHistoryBtn.classList.add('hidden');
+            clearConfirmGroup.classList.remove('hidden');
+        });
+        document.getElementById('cancelClearHistoryBtn')?.addEventListener('click', () => {
+            clearConfirmGroup.classList.add('hidden');
+            clearHistoryBtn.classList.remove('hidden');
+        });
+        document.getElementById('confirmClearHistoryBtn')?.addEventListener('click', () => {
+            localStorage.removeItem(HISTORY_STORAGE_KEY);
+            clearConfirmGroup.classList.add('hidden');
+            renderHistory();
+            showToast('Download history cleared');
+        });
+
         renderHistory();
     </script>
 </body>
