@@ -47,6 +47,8 @@ test_*.php
 # Local binaries & temp artifacts
 *.bak
 *.tmp
+cookies.txt
+*.cookies.txt
 yt-dlp.exe
 ffmpeg.exe
 ffprobe.exe

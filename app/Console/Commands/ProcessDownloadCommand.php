@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\YtDlpHelper;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -73,7 +74,7 @@ class ProcessDownloadCommand extends Command
                 return self::FAILURE;
             }
 
-            $cmd = [
+            $cmd = array_merge([
                 $ytDlpBin,
                 '--no-playlist',
                 '--no-cache-dir',
@@ -83,12 +84,14 @@ class ProcessDownloadCommand extends Command
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
                 '--newline',
-            ];
+            ], YtDlpHelper::cookieArguments());
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
                 $cmd[] = $ffmpegDir;
             }
+
+            $isYouTube = YtDlpHelper::isYouTubeUrl($url);
 
             if ($format === 'audio') {
                 $audioQuality = match ($bitrate) {
@@ -99,8 +102,10 @@ class ProcessDownloadCommand extends Command
                     default => '320K',
                 };
 
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
+                if ($isYouTube) {
+                    $cmd[] = '--extractor-args';
+                    $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
+                }
                 $cmd[] = '-x';
                 $cmd[] = '--audio-format';
                 $cmd[] = 'mp3';
@@ -116,8 +121,10 @@ class ProcessDownloadCommand extends Command
                     '360' => 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',
                 };
 
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web,web_embedded,android';
+                if ($isYouTube) {
+                    $cmd[] = '--extractor-args';
+                    $cmd[] = 'youtube:player_client=web,web_embedded,android';
+                }
                 $cmd[] = '-f';
                 $cmd[] = $formatSelector;
                 $cmd[] = '--merge-output-format';

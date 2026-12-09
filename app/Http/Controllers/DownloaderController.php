@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\YtDlpHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,20 +41,31 @@ class DownloaderController extends Controller
                 throw new \RuntimeException('yt-dlp binary is not installed or resolved.');
             }
 
-            $cmd = [
+            $baseCmd = array_merge([
                 $ytDlpBin,
                 '--dump-single-json',
                 '--no-playlist',
                 '--skip-download',
                 '--no-warnings',
-                '--extractor-args',
-                'youtube:player_client=web_embedded,android',
-                $url,
-            ];
+            ], YtDlpHelper::cookieArguments());
+
+            $cmd = $baseCmd;
+            $cmd[] = $url;
 
             $process = new Process($cmd);
-            $process->setTimeout(30);
+            $process->setTimeout(35);
             $process->run();
+
+            if (! $process->isSuccessful() && YtDlpHelper::isYouTubeUrl($url)) {
+                $fallbackCmd = array_merge($baseCmd, [
+                    '--extractor-args',
+                    'youtube:player_client=web_embedded,android',
+                    $url,
+                ]);
+                $process = new Process($fallbackCmd);
+                $process->setTimeout(35);
+                $process->run();
+            }
 
             if (! $process->isSuccessful()) {
                 throw new \RuntimeException($process->getErrorOutput() ?: 'Failed to fetch media metadata.');
@@ -65,20 +77,9 @@ class DownloaderController extends Controller
                 throw new \RuntimeException('Could not parse metadata from the provided URL.');
             }
 
-            $resolutions = [];
-            if (! empty($data['formats'])) {
-                foreach ($data['formats'] as $f) {
-                    if (! empty($f['height']) && is_numeric($f['height'])) {
-                        $height = (int) $f['height'];
-                        if (in_array($height, [1080, 720, 480, 360])) {
-                            $resolutions[] = $height;
-                        }
-                    }
-                }
-            }
-
-            $resolutions = array_values(array_unique($resolutions));
-            rsort($resolutions);
+            $resolutions = ! empty($data['formats']) && is_array($data['formats'])
+                ? YtDlpHelper::extractResolutions($data['formats'])
+                : [];
 
             // Formatted duration
             $durationFormatted = $data['duration_string'] ?? null;
@@ -288,16 +289,21 @@ class DownloaderController extends Controller
             $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
             $ffmpegDir = $this->resolveFfmpegDirectory();
 
-            $cmd = [
+            $cmd = array_merge([
                 $ytDlpBin,
                 '--skip-download',
                 '--write-thumbnail',
                 '--convert-thumbnails', 'jpg',
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
-                '--extractor-args', 'youtube:player_client=web_embedded,android',
-                $url,
-            ];
+            ], YtDlpHelper::cookieArguments());
+
+            if (YtDlpHelper::isYouTubeUrl($url)) {
+                $cmd[] = '--extractor-args';
+                $cmd[] = 'youtube:player_client=web_embedded,android';
+            }
+
+            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
@@ -376,7 +382,7 @@ class DownloaderController extends Controller
             $ytDlpBin = $this->resolveBinaryPath('yt-dlp', env('YT_DLP_PATH'));
             $ffmpegDir = $this->resolveFfmpegDirectory();
 
-            $cmd = [
+            $cmd = array_merge([
                 $ytDlpBin,
                 '--skip-download',
                 '--write-subs',
@@ -385,9 +391,14 @@ class DownloaderController extends Controller
                 '--convert-subs', $subFormat,
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
-                '--extractor-args', 'youtube:player_client=web_embedded,android',
-                $url,
-            ];
+            ], YtDlpHelper::cookieArguments());
+
+            if (YtDlpHelper::isYouTubeUrl($url)) {
+                $cmd[] = '--extractor-args';
+                $cmd[] = 'youtube:player_client=web_embedded,android';
+            }
+
+            $cmd[] = $url;
 
             if ($ffmpegDir) {
                 $cmd[] = '--ffmpeg-location';
