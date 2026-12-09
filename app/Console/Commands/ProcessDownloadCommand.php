@@ -91,8 +91,6 @@ class ProcessDownloadCommand extends Command
                 $cmd[] = $ffmpegDir;
             }
 
-            $isYouTube = YtDlpHelper::isYouTubeUrl($url);
-
             if ($format === 'audio') {
                 $audioQuality = match ($bitrate) {
                     '256k' => '256K',
@@ -102,10 +100,6 @@ class ProcessDownloadCommand extends Command
                     default => '320K',
                 };
 
-                if ($isYouTube) {
-                    $cmd[] = '--extractor-args';
-                    $cmd[] = 'youtube:player_client=web_creator,mweb,web,android';
-                }
                 $cmd[] = '-x';
                 $cmd[] = '--audio-format';
                 $cmd[] = 'mp3';
@@ -121,10 +115,6 @@ class ProcessDownloadCommand extends Command
                     '360' => 'bestvideo[height<=360]+bestaudio/best[height<=360]/best',
                 };
 
-                if ($isYouTube) {
-                    $cmd[] = '--extractor-args';
-                    $cmd[] = 'youtube:player_client=web,web_embedded,android';
-                }
                 $cmd[] = '-f';
                 $cmd[] = $formatSelector;
                 $cmd[] = '--merge-output-format';

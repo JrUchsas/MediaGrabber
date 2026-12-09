@@ -298,11 +298,6 @@ class DownloaderController extends Controller
                 '--output', '%(title).100B.%(ext)s',
             ], YtDlpHelper::cookieArguments());
 
-            if (YtDlpHelper::isYouTubeUrl($url)) {
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
-            }
-
             $cmd[] = $url;
 
             if ($ffmpegDir) {
@@ -392,11 +387,6 @@ class DownloaderController extends Controller
                 '--paths', $tempPath,
                 '--output', '%(title).100B.%(ext)s',
             ], YtDlpHelper::cookieArguments());
-
-            if (YtDlpHelper::isYouTubeUrl($url)) {
-                $cmd[] = '--extractor-args';
-                $cmd[] = 'youtube:player_client=web_embedded,android';
-            }
 
             $cmd[] = $url;
 
